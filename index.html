@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Guitar Chord & Inversion Finder</title>
+    <!-- Using Tailwind CSS for modern, responsive styling without a separate CSS file -->
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen p-4 md:p-8 font-sans text-slate-800">
+
+    <div class="max-w-4xl mx-auto">
+        <!-- Header -->
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-indigo-700 mb-2">Guitar Chord Finder</h1>
+            <p class="text-slate-500">Find chords, cycle inversions, and build smart progressions</p>
+        </header>
+
+        <!-- Songwriter Assistant Card -->
+        <div class="bg-white rounded-xl shadow-lg p-6 md:p-8 mb-8 border-t-4 border-emerald-500">
+            <h2 class="text-xl font-bold text-slate-800 mb-4 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+                </svg>
+                Songwriter's Assistant
+            </h2>
+            
+            <div class="mb-6">
+                <label class="block text-sm font-semibold text-slate-600 mb-1" for="songKeySelect">What key is the song in?</label>
+                <select id="songKeySelect" class="w-full md:w-1/3 border border-slate-300 rounded-lg p-3 bg-slate-50 focus:ring-2 focus:ring-emerald-500 outline-none">
+                    <option value="">-- Select a Key --</option>
+                    <option value="C">C Major</option>
+                    <option value="G">G Major</option>
+                    <option value="D">D Major</option>
+                    <option value="A">A Major</option>
+                    <option value="E">E Major</option>
+                    <option value="F">F Major</option>
+                </select>
+            </div>
+
+            <!-- Dynamic Key Information -->
+            <div id="keyDisplayArea" class="hidden">
+                <div class="mb-6">
+                    <h3 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">The 7 Potential Chords (Diatonic Family)</h3>
+                    <div id="diatonicList" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-2">
+                        <!-- Chord Badges injected here -->
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-3">Most Likely Orders (Common Progressions)</h3>
+                    <ul id="progressionList" class="grid md:grid-cols-2 gap-4">
+                        <!-- Progressions injected here -->
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW: Smart Voice Leading Progression Builder -->
+        <div class="bg-indigo-900 rounded-xl shadow-lg p-6 md:p-8 mb-8 text-white">
+            <h2 class="text-xl font-bold text-white mb-2 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                </svg>
+                Smart Voice Leading Builder
+            </h2>
+            <p class="text-indigo-200 text-sm mb-6">Build a progression. The algorithm will automatically pick the voicing that minimizes hand movement from the previous chord.</p>
+            
+            <!-- Add Chord Form -->
+            <div class="flex flex-col sm:flex-row gap-3 mb-6 bg-indigo-800 p-4 rounded-lg">
+                <select id="progRoot" class="flex-1 bg-indigo-950 border border-indigo-700 text-white rounded-lg p-2 outline-none">
+                    <option value="A">A</option>
+                    <option value="C">C</option>
+                    <option value="D">D</option>
+                    <option value="E">E</option>
+                    <option value="F">F</option>
+                    <option value="G">G</option>
+                </select>
+                <select id="progQuality" class="flex-1 bg-indigo-950 border border-indigo-700 text-white rounded-lg p-2 outline-none">
+                    <option value="major">Major</option>
+                    <option value="minor">Minor</option>
+                    <option value="7">Dominant 7</option>
+                    <option value="maj7">Major 7</option>
+                    <option value="min7">Minor 7</option>
+                </select>
+                <button id="addProgChordBtn" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2 px-6 rounded-lg transition-colors whitespace-nowrap">
+                    + Add to Chain
+                </button>
+            </div>
+
+            <!-- Horizontal Scrolling Timeline -->
+            <div id="progressionTimeline" class="flex overflow-x-auto gap-4 pb-4 snap-x">
+                <div class="text-indigo-300 italic text-sm py-8 px-4 w-full text-center border-2 border-dashed border-indigo-700 rounded-xl">
+                    Your chord sequence will appear here...
+                </div>
+            </div>
+            
+            <div class="mt-4 flex justify-end hidden" id="clearProgressionDiv">
+                <button id="clearProgressionBtn" class="text-indigo-300 hover:text-white text-sm underline">Clear Progression</button>
+            </div>
+        </div>
+
+        <!-- Main App Card (Single Explorer) -->
+        <div class="bg-white rounded-xl shadow-lg p-6 md:p-8">
+            <h2 class="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                Single Chord Explorer
+            </h2>
+            <!-- Controls Form -->
+            <div class="flex flex-col sm:flex-row gap-4 mb-8">
+                <div class="flex-1">
+                    <label class="block text-sm font-semibold text-slate-600 mb-1" for="rootNote">Root Note</label>
+                    <select id="rootNote" class="w-full border border-slate-300 rounded-lg p-3 bg-slate-50 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <option value="A">A</option>
+                        <option value="C">C</option>
+                        <option value="D">D</option>
+                        <option value="E">E</option>
+                        <option value="F">F</option>
+                        <option value="G">G</option>
+                    </select>
+                </div>
+
+                <div class="flex-1">
+                    <label class="block text-sm font-semibold text-slate-600 mb-1" for="chordQuality">Quality</label>
+                    <select id="chordQuality" class="w-full border border-slate-300 rounded-lg p-3 bg-slate-50 focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <option value="major">Major</option>
+                        <option value="minor">Minor</option>
+                        <option value="7">Dominant 7</option>
+                        <option value="maj7">Major 7</option>
+                        <option value="min7">Minor 7</option>
+                    </select>
+                </div>
+
+                <div class="flex items-end">
+                    <button id="searchBtn" class="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">
+                        Load Chord
+                    </button>
+                </div>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loadingIndicator" class="hidden text-center py-8 text-indigo-500 font-semibold">
+                Fetching chord data from "server"...
+            </div>
+
+            <!-- Display Area (Hidden until a chord is loaded) -->
+            <div id="displayArea" class="hidden">
+                <div class="border-t border-slate-200 pt-6 mb-4 flex justify-between items-end">
+                    <div>
+                        <h2 id="displayChordName" class="text-2xl font-bold text-slate-800">A Major</h2>
+                        <p id="displayVoicingName" class="text-indigo-600 font-medium">Open Position</p>
+                    </div>
+                    <div class="text-sm text-slate-500 font-medium">
+                        Voicing <span id="voicingCounter">1 of 3</span>
+                    </div>
+                </div>
+
+                <!-- Text Tab Display -->
+                <div class="bg-slate-900 rounded-lg p-6 overflow-x-auto shadow-inner mb-6">
+<pre id="tabOutput" class="text-green-400 font-mono text-lg md:text-xl leading-relaxed m-0">
+       1   2   3   4  
+e  O |---|---|---|---|
+B    |---|-2-|---|---|
+G    |---|-2-|---|---|
+D    |---|-2-|---|---|
+A  O |---|---|---|---|
+E  x |---|---|---|---|
+</pre>
+                </div>
+
+                <!-- Dynamic Theory Insight -->
+                <div id="theoryBox" class="bg-indigo-50 border border-indigo-100 rounded-lg p-5 mb-6 text-slate-700">
+                    <h4 class="font-bold text-indigo-800 mb-2 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                        </svg>
+                        Voicing Insights
+                    </h4>
+                    <p id="theoryText" class="text-sm leading-relaxed"></p>
+                </div>
+
+                <!-- Voicing Cycle Controls -->
+                <div class="flex justify-between gap-4">
+                    <button id="prevBtn" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-3 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        &larr; Previous Voicing
+                    </button>
+                    <button id="nextBtn" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-3 px-4 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                        Next Voicing &rarr;
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Error Message Area -->
+            <div id="errorMessage" class="hidden bg-red-50 text-red-600 p-4 rounded-lg text-center mt-4 border border-red-200">
+                Chord not found in database.
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           ZONE 1: MOCK DATABASE (Extract to SQL/JSON Server later)
+           ===================================================================== 
+        */
+        const MOCK_DB = {
+            "A": {
+                "major": [
+                    { id: 1, name: "Open Position", tab: ["x", 0, 2, 2, 2, 0], fingers: ["x", 0, 1, 2, 3, 0] },
+                    { id: 2, name: "A-Shape Triad (Root on G)", tab: ["x", "x", "x", 2, 2, 0], fingers: ["x", "x", "x", 2, 3, 0] },
+                    { id: 3, name: "F-Shape Triad (Root on e)", tab: ["x", "x", "x", 6, 5, 5], fingers: ["x", "x", "x", 2, 1, 1] },
+                    { id: 4, name: "D-Shape Triad (Root on B)", tab: ["x", "x", "x", 9, 10, 9], fingers: ["x", "x", "x", 1, 2, 1] },
+                    { id: 5, name: "High A-Shape Triad", tab: ["x", "x", "x", 14, 14, 12], fingers: ["x", "x", "x", 3, 4, 1] }
+                ],
+                "minor": [
+                    { id: 6, name: "Open Position", tab: ["x", 0, 2, 2, 1, 0], fingers: ["x", 0, 2, 3, 1, 0] },
+                    { id: 7, name: "Am-Shape Triad (Root on G)", tab: ["x", "x", "x", 2, 1, 0], fingers: ["x", "x", "x", 2, 1, 0] },
+                    { id: 8, name: "Fm-Shape Triad (Root on e)", tab: ["x", "x", "x", 5, 5, 5], fingers: ["x", "x", "x", 1, 1, 1] },
+                    { id: 9, name: "Dm-Shape Triad (Root on B)", tab: ["x", "x", "x", 9, 10, 8], fingers: ["x", "x", "x", 2, 3, 1] },
+                    { id: 10, name: "High Am-Shape Triad", tab: ["x", "x", "x", 14, 13, 12], fingers: ["x", "x", "x", 3, 2, 1] }
+                ],
+                "7": [
+                    { id: 15, name: "Open Position", tab: ["x", 0, 2, 0, 2, 0], fingers: ["x", 0, 2, 0, 3, 0] },
+                    { id: 16, name: "E-Shape Barre (5th Fret)", tab: [5, 7, 5, 6, 5, 5], fingers: [1, 3, 1, 2, 1, 1] }
+                ],
+                "maj7": [
+                    { id: 18, name: "Open Position", tab: ["x", 0, 2, 1, 2, 0], fingers: ["x", 0, 2, 1, 3, 0] }
+                ]
+            },
+            "C": {
+                "major": [
+                    { id: 11, name: "Open Position", tab: ["x", 3, 2, 0, 1, 0], fingers: ["x", 3, 2, 0, 1, 0] },
+                    { id: 12, name: "A-Shape Triad (Root on G)", tab: ["x", "x", "x", 5, 5, 3], fingers: ["x", "x", "x", 3, 4, 1] },
+                    { id: 13, name: "F-Shape Triad (Root on e)", tab: ["x", "x", "x", 9, 8, 8], fingers: ["x", "x", "x", 2, 1, 1] },
+                    { id: 14, name: "D-Shape Triad (Root on B)", tab: ["x", "x", "x", 12, 13, 12], fingers: ["x", "x", "x", 1, 2, 1] },
+                    { id: 15, name: "E-Shape Barre (8th Fret)", tab: [8, 10, 10, 9, 8, 8], fingers: [1, 3, 4, 2, 1, 1] }
+                ],
+                "minor": [
+                    { id: 16, name: "Cm Barre (3rd Fret)", tab: ["x", 3, 5, 5, 4, 3], fingers: ["x", 1, 3, 4, 2, 1] },
+                    { id: 17, name: "Am-Shape Triad (Root on G)", tab: ["x", "x", "x", 5, 4, 3], fingers: ["x", "x", "x", 3, 2, 1] }
+                ]
+            },
+            "D": {
+                "major": [
+                    { id: 21, name: "Open Position", tab: ["x", "x", 0, 2, 3, 2], fingers: ["x", "x", 0, 1, 3, 2] },
+                    { id: 22, name: "A-Shape Triad (Root on G)", tab: ["x", "x", "x", 7, 7, 5], fingers: ["x", "x", "x", 3, 4, 1] },
+                    { id: 23, name: "F-Shape Triad (Root on e)", tab: ["x", "x", "x", 11, 10, 10], fingers: ["x", "x", "x", 2, 1, 1] },
+                    { id: 25, name: "A-Shape Barre (5th Fret)", tab: ["x", 5, 7, 7, 7, 5], fingers: ["x", 1, 2, 3, 4, 1] }
+                ],
+                "minor": [
+                    { id: 26, name: "Open Position", tab: ["x", "x", 0, 2, 3, 1], fingers: ["x", "x", 0, 2, 3, 1] },
+                    { id: 27, name: "Am-Shape Triad (Root on G)", tab: ["x", "x", "x", 7, 6, 5], fingers: ["x", "x", "x", 3, 2, 1] },
+                    { id: 30, name: "Am-Shape Barre (5th Fret)", tab: ["x", 5, 7, 7, 6, 5], fingers: ["x", 1, 3, 4, 2, 1] }
+                ],
+                "min7": [
+                    { id: 90, name: "Open Position", tab: ["x", "x", 0, 2, 1, 1], fingers: ["x", "x", 0, 2, 1, 1] },
+                    { id: 91, name: "Am7-Shape Barre (5th Fret)", tab: ["x", 5, 7, 5, 6, 5], fingers: ["x", 1, 3, 1, 2, 1] },
+                    { id: 92, name: "Em7-Shape Barre (10th)", tab: [10, 12, 10, 10, 10, 10], fingers: [1, 3, 1, 1, 1, 1] }
+                ]
+            },
+            "E": {
+                "major": [
+                    { id: 31, name: "Open Position", tab: [0, 2, 2, 1, 0, 0], fingers: [0, 2, 3, 1, 0, 0] },
+                    { id: 32, name: "D-Shape Triad (Root on B)", tab: ["x", "x", "x", 4, 5, 4], fingers: ["x", "x", "x", 1, 2, 1] },
+                    { id: 33, name: "A-Shape Triad (Root on G)", tab: ["x", "x", "x", 9, 9, 7], fingers: ["x", "x", "x", 3, 4, 1] }
+                ],
+                "minor": [
+                    { id: 36, name: "Open Position", tab: [0, 2, 2, 0, 0, 0], fingers: [0, 2, 3, 0, 0, 0] },
+                    { id: 37, name: "Dm-Shape Triad (Root on B)", tab: ["x", "x", "x", 4, 5, 3], fingers: ["x", "x", "x", 2, 3, 1] }
+                ]
+            },
+            "F": {
+                "major": [
+                    { id: 41, name: "F-Shape Triad (Root on e)", tab: ["x", "x", "x", 2, 1, 1], fingers: ["x", "x", "x", 2, 1, 1] },
+                    { id: 42, name: "D-Shape Triad (Root on B)", tab: ["x", "x", "x", 5, 6, 5], fingers: ["x", "x", "x", 1, 2, 1] },
+                    { id: 43, name: "A-Shape Triad (Root on G)", tab: ["x", "x", "x", 10, 10, 8], fingers: ["x", "x", "x", 3, 4, 1] },
+                    { id: 45, name: "E-Shape Barre (1st Fret)", tab: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1] },
+                    { id: 46, name: "A-Shape Barre (8th Fret)", tab: ["x", 8, 10, 10, 10, 8], fingers: ["x", 1, 3, 4, 2, 1] }
+                ],
+                "minor": [
+                    { id: 46, name: "Fm-Shape Triad (Root on e)", tab: ["x", "x", "x", 1, 1, 1], fingers: ["x", "x", "x", 1, 1, 1] },
+                    { id: 50, name: "Em-Shape Barre (1st Fret)", tab: [1, 3, 3, 1, 1, 1], fingers: [1, 3, 4, 1, 1, 1] }
+                ]
+            },
+            "G": {
+                "major": [
+                    { id: 51, name: "Open Position", tab: [3, 2, 0, 0, 0, 3], fingers: [2, 1, 0, 0, 0, 3] },
+                    { id: 52, name: "F-Shape Triad (Root on e)", tab: ["x", "x", "x", 4, 3, 3], fingers: ["x", "x", "x", 2, 1, 1] },
+                    { id: 53, name: "D-Shape Triad (Root on B)", tab: ["x", "x", "x", 7, 8, 7], fingers: ["x", "x", "x", 1, 2, 1] },
+                    { id: 54, name: "A-Shape Triad (Root on G)", tab: ["x", "x", "x", 12, 12, 10], fingers: ["x", "x", "x", 3, 4, 1] },
+                    { id: 55, name: "E-Shape Barre (3rd Fret)", tab: [3, 5, 5, 4, 3, 3], fingers: [1, 3, 4, 2, 1, 1] }
+                ],
+                "minor": [
+                    { id: 56, name: "Fm-Shape Triad (Root on e)", tab: ["x", "x", "x", 3, 3, 3], fingers: ["x", "x", "x", 1, 1, 1] },
+                    { id: 60, name: "Em-Shape Barre (3rd Fret)", tab: [3, 5, 5, 3, 3, 3], fingers: [1, 3, 4, 1, 1, 1] }
+                ]
+            }
+        };
+
+
+        /* =====================================================================
+           ZONE 2: API CLIENT
+           ===================================================================== 
+        */
+        const ApiClient = {
+            getChord: async (root, quality) => {
+                return new Promise((resolve, reject) => {
+                    setTimeout(() => {
+                        const rootData = MOCK_DB[root];
+                        if (rootData && rootData[quality]) {
+                            resolve({ success: true, chord: `${root} ${quality}`, voicings: rootData[quality] });
+                        } else {
+                            reject(new Error("Chord not found"));
+                        }
+                    }, 200); // reduced delay for snappier UI
+                });
+            }
+        };
+
+
+        /* =====================================================================
+           ZONE 3: FRONTEND UI LOGIC
+           ===================================================================== 
+        */
+        
+        // 1. Application State Dictionaries
+        const AppState = { currentRoot: "", currentQuality: "", currentChordName: "", voicings: [], currentIndex: 0 };
+        const ProgBuilderState = []; // Array of { id, root, quality, voicings, selectedIndex }
+
+        const CHORD_SPELLINGS = {
+            "A": { "major": "A, C#, E", "minor": "A, C, E", "7": "A, C#, E, G", "maj7": "A, C#, E, G#", "min7": "A, C, E, G" },
+            "C": { "major": "C, E, G", "minor": "C, Eb, G", "7": "C, E, G, Bb", "maj7": "C, E, G, B", "min7": "C, Eb, G, Bb" },
+            "D": { "major": "D, F#, A", "minor": "D, F, A", "7": "D, F#, A, C", "maj7": "D, F#, A, C#", "min7": "D, F, A, C" },
+            "E": { "major": "E, G#, B", "minor": "E, G, B", "7": "E, G#, B, D", "maj7": "E, G#, B, D#", "min7": "E, G, B, D" },
+            "F": { "major": "F, A, C", "minor": "F, Ab, C", "7": "F, A, C, Eb", "maj7": "F, A, C, E", "min7": "F, Ab, C, Eb" },
+            "G": { "major": "G, B, D", "minor": "G, Bb, D", "7": "G, B, D, F", "maj7": "G, B, D, F#", "min7": "G, Bb, D, F" }
+        };
+
+        const INTERVAL_FORMULAS = {
+            "major": "Root, Major 3rd, and Perfect 5th (1, 3, 5)",
+            "minor": "Root, Minor 3rd, and Perfect 5th (1, b3, 5)",
+            "7": "Root, Major 3rd, Perfect 5th, and Minor 7th (1, 3, 5, b7)",
+            "maj7": "Root, Major 3rd, Perfect 5th, and Major 7th (1, 3, 5, 7)",
+            "min7": "Root, Minor 3rd, Perfect 5th, and Minor 7th (1, b3, 5, b7)"
+        };
+
+        const KEY_DATA = {
+            "C": { I: "C Major", ii: "D Minor", iii: "E Minor", IV: "F Major", V: "G Major", vi: "A Minor", vii: "B Dim" },
+            "G": { I: "G Major", ii: "A Minor", iii: "B Minor", IV: "C Major", V: "D Major", vi: "E Minor", vii: "F# Dim" },
+            "D": { I: "D Major", ii: "E Minor", iii: "F# Minor", IV: "G Major", V: "A Major", vi: "B Minor", vii: "C# Dim" },
+            "A": { I: "A Major", ii: "B Minor", iii: "C# Minor", IV: "D Major", V: "E Major", vi: "F# Minor", vii: "G# Dim" },
+            "E": { I: "E Major", ii: "F# Minor", iii: "G# Minor", IV: "A Major", V: "B Major", vi: "C# Minor", vii: "D# Dim" },
+            "F": { I: "F Major", ii: "G Minor", iii: "A Minor", IV: "Bb Major", V: "C Major", vi: "D Minor", vii: "E Dim" }
+        };
+
+        const PROGRESSIONS = [
+            { name: "The Pop Smash", numerals: ["I", "V", "vi", "IV"], desc: "The most famous progression. Used in thousands of hits." },
+            { name: "Classic Rock & Blues", numerals: ["I", "IV", "V", "I"], desc: "The foundation of rock and roll." }
+        ];
+
+        // 2. DOM Elements
+        const DOM = {
+            rootNote: document.getElementById('rootNote'), chordQuality: document.getElementById('chordQuality'), searchBtn: document.getElementById('searchBtn'), prevBtn: document.getElementById('prevBtn'), nextBtn: document.getElementById('nextBtn'), displayArea: document.getElementById('displayArea'), loadingIndicator: document.getElementById('loadingIndicator'), errorMessage: document.getElementById('errorMessage'), displayChordName: document.getElementById('displayChordName'), displayVoicingName: document.getElementById('displayVoicingName'), voicingCounter: document.getElementById('voicingCounter'), tabOutput: document.getElementById('tabOutput'), theoryText: document.getElementById('theoryText'),
+            songKeySelect: document.getElementById('songKeySelect'), keyDisplayArea: document.getElementById('keyDisplayArea'), diatonicList: document.getElementById('diatonicList'), progressionList: document.getElementById('progressionList'),
+            
+            // Progression Builder DOM
+            progRoot: document.getElementById('progRoot'),
+            progQuality: document.getElementById('progQuality'),
+            addProgChordBtn: document.getElementById('addProgChordBtn'),
+            progressionTimeline: document.getElementById('progressionTimeline'),
+            clearProgressionDiv: document.getElementById('clearProgressionDiv'),
+            clearProgressionBtn: document.getElementById('clearProgressionBtn')
+        };
+
+        // 3. Tab Rendering Logic
+        function renderTab(tabArray, fingersArray, isCompact = false) {
+            const stringNames = ['e', 'B', 'G', 'D', 'A', 'E'];
+            let tabText = "";
+            let maxFret = 0, minFret = 99, hasOpenStrings = false;
+
+            tabArray.forEach(fret => {
+                if (fret !== 'x' && fret !== 'X') {
+                    const f = parseInt(fret);
+                    if (f === 0) hasOpenStrings = true;
+                    if (f > 0 && f < minFret) minFret = f;
+                    if (f > maxFret) maxFret = f;
+                }
+            });
+            if (minFret === 99) minFret = 1;
+            let startFret = (!hasOpenStrings && minFret > 2) ? minFret : 1;
+            const endFret = Math.max(startFret + 3, maxFret); 
+
+            let header = isCompact ? "    " : "      "; 
+            for(let f = startFret; f <= endFret; f++) {
+                if (isCompact) {
+                    header += f < 10 ? `${f} ` : `${f}`;
+                } else {
+                    header += f < 10 ? ` ${f}  ` : `${f}  `; 
+                }
+            }
+            tabText += header + "\n";
+
+            for(let i = 0; i < 6; i++) {
+                const fretValue = tabArray[5 - i];
+                const fingerValue = fingersArray ? fingersArray[5 - i] : null;
+                const isMuted = fretValue === 'x' || fretValue === 'X';
+                const numericFret = isMuted ? 0 : parseInt(fretValue);
+
+                let line = stringNames[i] + (isCompact ? "|" : " ");
+                if (!isCompact) {
+                    if (isMuted) line += " x |"; 
+                    else if (numericFret === 0) line += " O |"; 
+                    else line += "   |"; 
+                }
+
+                for (let f = startFret; f <= endFret; f++) {
+                    if (!isMuted && f === numericFret) {
+                        const displayFinger = (fingerValue && fingerValue !== 0 && fingerValue !== 'x') ? fingerValue : '•';
+                        line += isCompact ? `${displayFinger}|` : `-${displayFinger}-|`; 
+                    } else {
+                        line += isCompact ? "-|" : "---|";
+                    }
+                }
+                tabText += line + "\n";
+            }
+            return tabText;
+        }
+
+        // 4. Voice Leading Math
+        function getAverageFretPosition(tabArray) {
+            let sum = 0, count = 0;
+            tabArray.forEach(fret => {
+                const f = parseInt(fret);
+                if (!isNaN(f) && f > 0) { // Calculate average physical location (ignoring opens/mutes)
+                    sum += f; count++;
+                }
+            });
+            return count === 0 ? 0 : (sum / count);
+        }
+
+        function findClosestVoicing(targetAvgFret, availableVoicings) {
+            let bestIndex = 0;
+            let smallestDiff = Infinity;
+            availableVoicings.forEach((v, index) => {
+                const avgFret = getAverageFretPosition(v.tab);
+                const diff = Math.abs(targetAvgFret - avgFret);
+                if (diff < smallestDiff) {
+                    smallestDiff = diff;
+                    bestIndex = index;
+                }
+            });
+            return bestIndex;
+        }
+
+        function recalculateVoiceLeadingFrom(startIndex) {
+            for (let i = startIndex; i < ProgBuilderState.length; i++) {
+                const prevChord = ProgBuilderState[i - 1];
+                const prevVoicing = prevChord.voicings[prevChord.selectedIndex];
+                const prevAvgFret = getAverageFretPosition(prevVoicing.tab);
+                
+                // Find the voicing in THIS chord closest to PREVIOUS chord's average fret
+                ProgBuilderState[i].selectedIndex = findClosestVoicing(prevAvgFret, ProgBuilderState[i].voicings);
+            }
+        }
+
+        // 5. Rendering the Builder Timeline
+        function renderProgressionTimeline() {
+            if (ProgBuilderState.length === 0) {
+                DOM.progressionTimeline.innerHTML = `<div class="text-indigo-300 italic text-sm py-8 px-4 w-full text-center border-2 border-dashed border-indigo-700 rounded-xl">Your chord sequence will appear here...</div>`;
+                DOM.clearProgressionDiv.classList.add('hidden');
+                return;
+            }
+            DOM.clearProgressionDiv.classList.remove('hidden');
+
+            let html = "";
+            ProgBuilderState.forEach((chord, index) => {
+                const currentVoicing = chord.voicings[chord.selectedIndex];
+                const isFirst = index === 0;
+
+                // Create options for dropdown
+                let optionsHtml = chord.voicings.map((v, i) => 
+                    `<option value="${i}" ${i === chord.selectedIndex ? 'selected' : ''}>${v.name}</option>`
+                ).join('');
+
+                html += `
+                    <div class="bg-indigo-950 border border-indigo-700 rounded-lg p-4 min-w-[220px] snap-center flex-shrink-0 relative">
+                        ${!isFirst ? `<div class="absolute -left-3 top-1/2 transform -translate-y-1/2 bg-emerald-500 rounded-full p-1 shadow"><svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M9 5l7 7-7 7"></path></svg></div>` : ''}
+                        
+                        <div class="flex justify-between items-start mb-2">
+                            <h3 class="font-bold text-emerald-400 text-lg">${chord.root} ${chord.quality}</h3>
+                            <button onclick="removeProgChord(${chord.id})" class="text-indigo-400 hover:text-red-400">&times;</button>
+                        </div>
+                        
+                        <select onchange="updateProgVoicing(${chord.id}, this.value)" class="w-full bg-indigo-900 border border-indigo-600 text-indigo-200 text-xs rounded p-1 mb-3 outline-none">
+                            ${optionsHtml}
+                        </select>
+                        
+                        <div class="bg-slate-900 rounded p-2 overflow-hidden flex justify-center">
+                            <pre class="text-green-400 font-mono text-xs m-0">${renderTab(currentVoicing.tab, currentVoicing.fingers, true)}</pre>
+                        </div>
+                        <div class="text-center text-[10px] text-indigo-400 mt-2">
+                            ${isFirst ? 'Starting Position' : 'Auto Voice-Led'}
+                        </div>
+                    </div>
+                `;
+            });
+            DOM.progressionTimeline.innerHTML = html;
+            // Auto scroll to end
+            DOM.progressionTimeline.scrollLeft = DOM.progressionTimeline.scrollWidth;
+        }
+
+        // Window-bound functions for inline HTML event handlers
+        window.removeProgChord = (id) => {
+            const idx = ProgBuilderState.findIndex(c => c.id === id);
+            if (idx > -1) {
+                ProgBuilderState.splice(idx, 1);
+                // If we removed a middle chord, recalculate voice leading for the rest
+                if (idx > 0 && idx < ProgBuilderState.length) {
+                    recalculateVoiceLeadingFrom(idx);
+                }
+                renderProgressionTimeline();
+            }
+        }
+
+        window.updateProgVoicing = (id, newIndex) => {
+            const idx = ProgBuilderState.findIndex(c => c.id === id);
+            if (idx > -1) {
+                ProgBuilderState[idx].selectedIndex = parseInt(newIndex);
+                // If you manually change a chord's voicing, all chords AFTER it must recalculate to stay close!
+                if (idx + 1 < ProgBuilderState.length) {
+                    recalculateVoiceLeadingFrom(idx + 1);
+                }
+                renderProgressionTimeline();
+            }
+        }
+
+        // Progression Builder Listeners
+        DOM.addProgChordBtn.addEventListener('click', async () => {
+            const root = DOM.progRoot.value;
+            const quality = DOM.progQuality.value;
+            const btnOriginalText = DOM.addProgChordBtn.innerText;
+            DOM.addProgChordBtn.innerText = "...";
+
+            try {
+                const data = await ApiClient.getChord(root, quality);
+                let selectedIndex = 0; // Default to first voicing
+                
+                // VOICE LEADING ALGORITHM TRIGGER:
+                // If there's already a chord in the chain, find the closest voicing!
+                if (ProgBuilderState.length > 0) {
+                    const prevChord = ProgBuilderState[ProgBuilderState.length - 1];
+                    const prevVoicing = prevChord.voicings[prevChord.selectedIndex];
+                    const prevAvgFret = getAverageFretPosition(prevVoicing.tab);
+                    selectedIndex = findClosestVoicing(prevAvgFret, data.voicings);
+                }
+
+                ProgBuilderState.push({
+                    id: Date.now(),
+                    root: root,
+                    quality: quality,
+                    voicings: data.voicings,
+                    selectedIndex: selectedIndex
+                });
+                renderProgressionTimeline();
+            } catch (err) {
+                alert(`Sorry, ${root} ${quality} isn't in the demo database yet.`);
+            } finally {
+                DOM.addProgChordBtn.innerText = btnOriginalText;
+            }
+        });
+
+        DOM.clearProgressionBtn.addEventListener('click', () => {
+            ProgBuilderState.length = 0;
+            renderProgressionTimeline();
+        });
+
+
+        // 6. Original Explorer and Theory Logic
+        function getTheoryInsight(root, quality, voicing) {
+            let insight = "";
+            const spelling = CHORD_SPELLINGS[root] && CHORD_SPELLINGS[root][quality] ? CHORD_SPELLINGS[root][quality] : "the Root, 3rd, and 5th";
+            const formula = INTERVAL_FORMULAS[quality] || "Root, 3rd, and 5th (1, 3, 5)";
+            
+            insight += `<strong>Notes & Intervals:</strong> A ${root} ${quality} chord consists of the notes <strong>${spelling}</strong>. In music theory, these represent the <strong>${formula}</strong> intervals of the scale.<br><br>`;
+            
+            // ... existing theory text (simplified for brevity)
+            if (quality === "maj7") insight += `<strong>The "Major 7" Sound:</strong> Dreamy, romantic. The 7th note is one fret below the root.<br><br>`;
+            else if (quality === "7") insight += `<strong>Dominant 7:</strong> Bluesy, wants to resolve. The 7th note is two frets below the root.<br><br>`;
+
+            return insight;
+        }
+
+        function updateUI() {
+            if (AppState.voicings.length === 0) return;
+            const currentVoicing = AppState.voicings[AppState.currentIndex];
+            DOM.displayChordName.innerText = AppState.currentChordName;
+            DOM.displayVoicingName.innerText = currentVoicing.name;
+            DOM.voicingCounter.innerText = `${AppState.currentIndex + 1} of ${AppState.voicings.length}`;
+            DOM.tabOutput.innerText = renderTab(currentVoicing.tab, currentVoicing.fingers);
+            DOM.theoryText.innerHTML = getTheoryInsight(AppState.currentRoot, AppState.currentQuality, currentVoicing);
+            DOM.prevBtn.disabled = AppState.currentIndex === 0;
+            DOM.nextBtn.disabled = AppState.currentIndex === AppState.voicings.length - 1;
+        }
+
+        // Key Assistant Logic
+        DOM.songKeySelect.addEventListener('change', () => {
+            const selectedKey = DOM.songKeySelect.value;
+            if (!selectedKey) return DOM.keyDisplayArea.classList.add('hidden');
+
+            const chords = KEY_DATA[selectedKey];
+            let diatonicHTML = "";
+            for (const [numeral, chordName] of Object.entries(chords)) {
+                const isDim = numeral === "vii";
+                diatonicHTML += `<div class="flex flex-col items-center justify-center p-2 bg-white border ${isDim ? 'border-slate-200 text-slate-400' : 'border-emerald-200 text-emerald-800'} rounded shadow-sm text-center"><span class="text-xs font-bold text-slate-400 mb-1">${numeral}</span><span class="text-sm font-bold">${chordName}</span></div>`;
+            }
+            DOM.diatonicList.innerHTML = diatonicHTML;
+            DOM.keyDisplayArea.classList.remove('hidden');
+        });
+
+        // Single Explorer Logic
+        DOM.searchBtn.addEventListener('click', async () => {
+            const root = DOM.rootNote.value;
+            const quality = DOM.chordQuality.value;
+            DOM.displayArea.classList.add('hidden');
+            DOM.errorMessage.classList.add('hidden');
+            DOM.loadingIndicator.classList.remove('hidden');
+
+            try {
+                const data = await ApiClient.getChord(root, quality);
+                AppState.currentRoot = root;
+                AppState.currentQuality = quality;
+                AppState.currentChordName = data.chord;
+                AppState.voicings = data.voicings;
+                AppState.currentIndex = 0; 
+                DOM.loadingIndicator.classList.add('hidden');
+                DOM.displayArea.classList.remove('hidden');
+                updateUI();
+            } catch (error) {
+                DOM.loadingIndicator.classList.add('hidden');
+                DOM.errorMessage.classList.remove('hidden');
+            }
+        });
+
+        DOM.prevBtn.addEventListener('click', () => { if (AppState.currentIndex > 0) { AppState.currentIndex--; updateUI(); } });
+        DOM.nextBtn.addEventListener('click', () => { if (AppState.currentIndex < AppState.voicings.length - 1) { AppState.currentIndex++; updateUI(); } });
+
+    </script>
+</body>
+</html>
