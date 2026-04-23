@@ -1,7 +1,12 @@
+import os
 from flask import Flask
+from flask_cors import CORS
+from flask_migrate import Migrate
 
 from api.routes import api_blueprint
 from containers import Container
+from domain_models import db
+from scripts import seed_db
 
 
 def create_app() -> Flask:
@@ -15,11 +20,25 @@ def create_app() -> Flask:
     container.config.from_dict({"playability": {"max_fret_span": 4}})
 
     # 3. Wire the container to the modules that need injection
-    # We need to wire the container to the `api.routes` module
     container.wire(modules=["api.routes"])
 
-    # 4. Create the Flask app
+    # 4. Create and configure the Flask app
     app = Flask(__name__)
+    CORS(app)
+
+    # Configure database
+    db_user = os.environ.get("POSTGRES_USER", "user")
+    db_password = os.environ.get("POSTGRES_PASSWORD", "password")
+    db_host = os.environ.get("POSTGRES_HOST", "localhost")
+    db_name = os.environ.get("POSTGRES_DB", "chord_finder")
+    app.config["SQLALCHEMY_DATABASE_URI"] = f"postgresql://{db_user}:{db_password}@{db_host}/{db_name}"
+
+    # Initialize extensions
+    db.init_app(app)
+    Migrate(app, db)
+
+    # Register CLI commands
+    seed_db.init_app(app)
 
     # 5. Register the API blueprint
     app.register_blueprint(api_blueprint)

@@ -6,6 +6,12 @@ dependencies = [
     "Flask-Cors",
     "pychord",
     "dependency-injector",
+    "SQLAlchemy",
+    "psycopg2-binary",
+    "alembic",
+    "Flask-SQLAlchemy",
+    "Flask-Migrate",
+    "PyJWT",
 ]
 
 [project.optional-dependencies]
@@ -38,5 +44,6 @@ src = ["src"]
 select = ["E", "W", "F", "I", "B"]
 
 [tool.deptry]
-# No initial configuration needed
+known_first_party = ["src"]
+optional_dependencies_dev_groups = ["dev", "test"]
 
