@@ -20,7 +20,7 @@ def encode_jwt(user_id: int) -> str:
         payload = {
             "exp": datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=1),
             "iat": datetime.datetime.now(datetime.UTC),
-            "sub": user_id
+            "sub": str(user_id)
         }
         return jwt.encode(
             payload,

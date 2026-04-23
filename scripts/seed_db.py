@@ -1,6 +1,6 @@
 import click
 from flask.cli import with_appcontext
-from domain_models import db, ChordVoicing
+from domain_models import db, ChordVoicing, User, Song
 
 # The data is copied directly from the index.html prototype
 MOCK_DB = {
@@ -103,6 +103,8 @@ MOCK_DB = {
 def seed_db_command():
     """Seeds the database with initial chord voicing data."""
     # Make the seeder idempotent by clearing the table first
+    db.session.query(Song).delete() # Delete songs first to avoid foreign key constraints
+    db.session.query(User).delete()
     db.session.query(ChordVoicing).delete()
     
     click.echo("Seeding database...")

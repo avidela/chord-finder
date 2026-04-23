@@ -4,6 +4,7 @@ from flask_cors import CORS
 from flask_migrate import Migrate
 
 from api.routes import api_blueprint
+from auth.routes import auth_blueprint
 from containers import Container
 from domain_models import db
 from scripts import seed_db
@@ -40,8 +41,9 @@ def create_app() -> Flask:
     # Register CLI commands
     seed_db.init_app(app)
 
-    # 5. Register the API blueprint
+    # 5. Register blueprints
     app.register_blueprint(api_blueprint)
+    app.register_blueprint(auth_blueprint)
 
     return app
 

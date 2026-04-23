@@ -43,3 +43,15 @@ class TabFormatter(ABC):
     def format(self, fingering: Fingering) -> str:
         """Returns a string representation of the fingering (e.g., a tab)."""
         pass
+
+
+class VoiceLeadingService(ABC):
+    """An interface for a service that calculates optimal voice leading."""
+
+    @abstractmethod
+    def find_voice_led_progression(self, chord_names: List[str], initial_voicing_id: int = None) -> List[dict]:
+        """
+        Calculates the best voice-led progression for a list of chord names.
+        Returns a list of dicts, each representing a chosen ChordVoicing.
+        """
+        pass
