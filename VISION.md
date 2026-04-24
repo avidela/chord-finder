@@ -25,42 +25,64 @@ not compete with it.
 - **Cowboy chords (frets 0–3)** are reserved for moments of intentional fullness
   (e.g. a section that needs to "open up" dynamically)
 
-## Section personality model
+## Character blocks
 
-A song is composed of sections (verse, chorus, bridge, tag, etc.).
-Each section has a **character** that influences voicing recommendations:
+A section divides into **character blocks** separated by `character_change`
+markers. Each block has a **character** that influences voicing recommendations.
+Blocks are the unit of voicing memory — chords in one block do not share
+memory with chords in another.
+
+v1 ships with 3 characters — enough for a dynamic arc without complexity:
 
 | Character | Register | Strings | Open allowed | Feel |
 |---|---|---|---|---|
 | Intimate | Mid (5–8) | 3–4 | No | Sparse, controlled |
 | Building | Mid–high (5–12) | 4 | No | Growing energy |
 | Open | Any | 5–6 | Yes | Full, room-filling |
-| Full roar | Any | 5–6 | Yes | Climax, all in |
-| Decay | Mid (5–8) | 3 | No | Winding down |
 
-The user sets the section name; the system infers the character from it
-(e.g. "Verse" → Intimate, "Chorus" → Open, "Bridge" → Building, "Outro" → Decay)
-with an option to override.
+The user can insert a `character_change` element between chords to mark
+a shift. The UI shows it as a small tag (e.g. `▸ Building`) that can be
+clicked to cycle through the 3 characters.
+
+When a `character_change` is inserted:
+- **Voicing memory resets** — chords after the change have no memory of
+  chords before it
+- **New anchor is set** — the first chord after the change becomes the
+  new register anchor for scoring
+- **Bias shifts** — the scoring algorithm changes its preference for
+  register, string count, and open strings
+
+Section names imply a default character for their first block:
+
+| Section name | Default character |
+|---|---|
+| Verse | Intimate |
+| Chorus | Open |
+| Bridge | Building |
+| Tag / Outro | Intimate (with Decay feel) |
+
+The default only applies to the first block; subsequent blocks are
+placed manually by the user.
 
 ## Voicing memory
 
-When the same chord appears multiple times in a section, the system
+Within a character block, when the same chord appears again, the system
 remembers the voicing that was used before and biases toward it.
-This makes progressions sound intentional rather than wandering.
 
-- **Per-section memory**: C in Verse 1 keeps its Verse 1 voicing.
-  C in Chorus 1 can have a completely different voicing.
-- **Anchor chord**: The first chord of a section sets the anchor register.
-  Subsequent chords are chosen to minimise hand movement from the anchor.
+- **Per-block memory**: C in block 1 keeps its block 1 voicing even if
+  it appeared in a previous block with a different voicing.
+- **Anchor chord**: The first chord of each block sets the anchor register
+  for scoring within that block.
 - **User override**: Always allowed. When the user picks a different voicing,
-  it becomes the new "memory" for that chord in that section.
+  it becomes the new "memory" for that chord in that block.
 
 ## Recommendation philosophy
 
 1. **Default should be good** — the first pick requires no thought
 2. **User always wins** — one click to change, and the system adapts
-3. **Consistency within section** — returning to a chord feels like returning home
-4. **Context-aware** — electric vs full mix bias, section personality
+3. **Consistency within a character block** — returning to a chord feels like returning
+   home; crossing a character change resets memory
+4. **Context-aware** — electric bias, character block personality
 
 ## Non-goals
 
