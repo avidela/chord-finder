@@ -1,9 +1,21 @@
 import { Injectable, inject } from '@angular/core';
-import { SwUpdate } from '@angular/service-worker';
+import { SwUpdate, VersionReadyEvent } from '@angular/service-worker';
+import { ToastService } from './toast.service';
+import { filter } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class SwUpdateService {
   private sw = inject(SwUpdate, { optional: true });
+  private toast = inject(ToastService);
+
+  constructor() {
+    this.sw?.versionUpdates
+      .pipe(filter((e): e is VersionReadyEvent => e.type === 'VERSION_READY'))
+      .subscribe(() => {
+        this.toast.info('🔄 Update available — installing…');
+        this.sw?.activateUpdate().then(() => document.location.reload());
+      });
+  }
 
   /** Force clear all caches and reload the app. Works for PWA on iPhone. */
   async forceReload(): Promise<void> {
@@ -17,16 +29,7 @@ export class SwUpdateService {
       const keys = await caches.keys();
       await Promise.all(keys.map(k => caches.delete(k)));
     }
-    // Clear any app-specific storage
     localStorage.setItem('force-clear', Date.now().toString());
     window.location.reload();
-  }
-
-  /** Check for updates and prompt user. */
-  checkForUpdate(): void {
-    if (!this.sw?.isEnabled) return;
-    this.sw.checkForUpdate().then(() => {
-      this.sw?.activateUpdate().then(() => document.location.reload());
-    });
   }
 }
