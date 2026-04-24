@@ -2,7 +2,10 @@
 
 ## Project overview
 
-Chord Finder is a guitar chord voicing tool with a Flask backend and Angular frontend. It finds voicings, does smart voice leading for progressions, and has a song editor/library with JWT auth.
+Chord Finder is a guitar chord voicing tool for **electric guitar in a band context**.
+See [VISION.md](VISION.md) for the full product philosophy and musical intent.
+
+Flask backend + Angular frontend. It finds voicings, does smart voice leading for progressions, and has a song editor/library with JWT auth.
 
 ## Architecture
 
