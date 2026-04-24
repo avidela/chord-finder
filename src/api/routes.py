@@ -11,6 +11,7 @@ from services import (
     VoiceLeadingService,
     KeyService,
     TheoryService,
+    VoicingNamer,
 )
 from implementations.fingering_calculator import FingeringCalculator
 from implementations.voicing_ref import VoicingRef
@@ -29,6 +30,7 @@ def get_chord(
     tab_formatter: TabFormatter = Provide[Container.tab_formatter],
     theory_service: TheoryService = Provide[Container.theory_service],
     fingering_calculator: FingeringCalculator = Provide[Container.fingering_calculator],  # type: ignore[arg-type]
+    voicing_namer: VoicingNamer = Provide[Container.voicing_namer],  # type: ignore[arg-type]
 ):
     try:
         theory = theory_service.get_chord_spelling(chord_name)
@@ -38,11 +40,14 @@ def get_chord(
         voicings = []
         for i, f in enumerate(fingerings):
             frets_list = list(f.frets)
+            fingers_list = fingering_calculator.calculate(frets_list)
+            if not fingering_calculator.is_valid(frets_list, fingers_list):
+                continue  # skip physically impossible voicings
             voicings.append({
                 "id": -(i + 1),
-                "name": f"{chord_name} voicing {i + 1}",
+                "name": voicing_namer.name(frets_list, fingers_list),
                 "frets": frets_list,
-                "fingers": fingering_calculator.calculate(frets_list),
+                "fingers": fingers_list,
                 "formatted_tab": tab_formatter.format(f),
             })
 

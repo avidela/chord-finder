@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import List, Dict
+from typing import List, Dict, Union
 
 from domain_models import Fingering
 
@@ -68,6 +68,18 @@ class KeyService(ABC):
     @abstractmethod
     def get_common_progressions(self) -> List[Dict]:
         """Returns common chord progressions."""
+        pass
+
+
+class VoicingNamer(ABC):
+    """An interface for a service that generates human-readable names for chord voicings."""
+
+    @abstractmethod
+    def name(self, frets: List[Union[int, str]], fingers: List[Union[int, str]]) -> str:
+        """
+        Returns a descriptive name for a voicing given its fret and finger arrays.
+        Example: 'Open (x02220)' or 'Barre 5fr (577655)'
+        """
         pass
 
 

@@ -11,8 +11,9 @@ from implementations.key_service import DiatonicKeyService
 from implementations.theory_service import PychordTheoryService
 from implementations.voicing_seeder import VoicingSeeder
 from implementations.fingering_calculator import FingeringCalculator
+from implementations.voicing_namer import CompositeNamer, PositionComponent, StringCountComponent, FretDisplayComponent
 from services import ChordService, FrettingService, PlayabilityFilter, TabFormatter
-from services import VoiceLeadingService, KeyService, TheoryService
+from services import VoiceLeadingService, KeyService, TheoryService, VoicingNamer
 
 
 class Container(containers.DeclarativeContainer):
@@ -38,10 +39,21 @@ class Container(containers.DeclarativeContainer):
 
     fingering_calculator = providers.Factory(FingeringCalculator)
 
+    namer_components = providers.List(
+        providers.Factory(PositionComponent),
+        providers.Factory(StringCountComponent),
+        providers.Factory(FretDisplayComponent),
+    )
+
+    voicing_namer: providers.Provider[VoicingNamer] = providers.Singleton(
+        CompositeNamer, components=namer_components
+    )
+
     query_helper = providers.Factory(
         ChordVoicingQueryHelper,
         fretting_service=fretting_service,
         fingering_calculator=fingering_calculator,
+        voicing_namer=voicing_namer,
     )
 
     voice_leading_service: providers.Provider[VoiceLeadingService] = providers.Singleton(
@@ -69,4 +81,5 @@ class Container(containers.DeclarativeContainer):
         fretting_service=fretting_service,
         chord_service=chord_service,
         fingering_calculator=fingering_calculator,
+        voicing_namer=voicing_namer,
     )

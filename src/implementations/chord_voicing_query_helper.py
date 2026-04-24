@@ -5,7 +5,7 @@ from pychord import Chord
 from domain_models import db, ChordVoicing
 from implementations.voicing_ref import VoicingRef
 from implementations.fingering_calculator import FingeringCalculator
-from services import FrettingService
+from services import FrettingService, VoicingNamer
 
 
 class ChordVoicingQueryHelper:
@@ -23,9 +23,15 @@ class ChordVoicingQueryHelper:
         "min7": "min7",
     }
 
-    def __init__(self, fretting_service: FrettingService, fingering_calculator: FingeringCalculator | None = None):
+    def __init__(
+        self,
+        fretting_service: FrettingService,
+        fingering_calculator: FingeringCalculator | None = None,
+        voicing_namer: VoicingNamer | None = None,
+    ):
         self._fretting_service = fretting_service
         self._fingering_calculator = fingering_calculator or FingeringCalculator()
+        self._voicing_namer = voicing_namer
 
     def get_voicings(self, chord_name: str) -> List[Union[ChordVoicing, VoicingRef]]:
         """Returns all available voicings for a chord, DB-backed or dynamic."""
@@ -63,12 +69,16 @@ class ChordVoicingQueryHelper:
         refs = []
         for i, f in enumerate(fingerings):
             frets_list = list(f.frets)
+            fingers_list = self._fingering_calculator.calculate(frets_list)
+            if not self._fingering_calculator.is_valid(frets_list, fingers_list):
+                continue  # skip physically impossible voicings
+            name = self._voicing_namer.name(frets_list, fingers_list) if self._voicing_namer else f"{chord_name} voicing {i + 1}"
             refs.append(VoicingRef(
                 id=-(i + 1),  # negative IDs for dynamic voicings
                 root=root,
                 quality=quality,
-                name=f"{chord_name} voicing {i + 1}",
+                name=name,
                 frets=frets_list,
-                fingers=self._fingering_calculator.calculate(frets_list),
+                fingers=fingers_list,
             ))
         return refs

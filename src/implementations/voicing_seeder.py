@@ -2,7 +2,7 @@
 
 from typing import Iterator, List
 
-from services import FrettingService, ChordService
+from services import FrettingService, ChordService, VoicingNamer
 from domain_models import ChordVoicing
 from implementations.fingering_calculator import FingeringCalculator
 
@@ -41,10 +41,12 @@ class VoicingSeeder:
         fretting_service: FrettingService,
         chord_service: ChordService,
         fingering_calculator: FingeringCalculator | None = None,
+        voicing_namer: VoicingNamer | None = None,
     ):
         self._fretting_service = fretting_service
         self._chord_service = chord_service
         self._fingering_calculator = fingering_calculator or FingeringCalculator()
+        self._voicing_namer = voicing_namer
 
     def generate_all(self) -> Iterator[ChordVoicing]:
         """Yield a ChordVoicing for every playable fingering of every chord.
@@ -66,12 +68,16 @@ class VoicingSeeder:
 
                 for i, f in enumerate(fingerings):
                     frets_list = list(f.frets)
+                    fingers_list = self._fingering_calculator.calculate(frets_list)
+                    if not self._fingering_calculator.is_valid(frets_list, fingers_list):
+                        continue  # skip physically impossible voicings
+                    name = self._voicing_namer.name(frets_list, fingers_list) if self._voicing_namer else f"{chord_name} voicing {i + 1}"
                     yield ChordVoicing(
                         root=root,
                         quality=quality,
-                        name=f"{chord_name} voicing {i + 1}",
+                        name=name,
                         frets=frets_list,
-                        fingers=self._fingering_calculator.calculate(frets_list),
+                        fingers=fingers_list,
                     )
 
     @property
