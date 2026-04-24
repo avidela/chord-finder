@@ -1,11 +1,10 @@
-import json
 from typing import List, Union
 
-from sqlalchemy import cast, String
 from pychord import Chord
 
 from domain_models import db, ChordVoicing
 from implementations.voicing_ref import VoicingRef
+from implementations.fingering_calculator import FingeringCalculator
 from services import FrettingService
 
 
@@ -24,8 +23,9 @@ class ChordVoicingQueryHelper:
         "min7": "min7",
     }
 
-    def __init__(self, fretting_service: FrettingService):
+    def __init__(self, fretting_service: FrettingService, fingering_calculator: FingeringCalculator | None = None):
         self._fretting_service = fretting_service
+        self._fingering_calculator = fingering_calculator or FingeringCalculator()
 
     def get_voicings(self, chord_name: str) -> List[Union[ChordVoicing, VoicingRef]]:
         """Returns all available voicings for a chord, DB-backed or dynamic."""
@@ -49,22 +49,12 @@ class ChordVoicingQueryHelper:
         return self._QUALITY_MAP.get(str(c.quality), str(c.quality))
 
     def _find_db_voicings(self, root: str, quality: str, notes: List[str]) -> List[ChordVoicing]:
-        fingerings = self._fretting_service.find_fingerings(notes)
-        matches = []
-        for f in fingerings:
-            match = db.session.query(ChordVoicing).filter(
-                ChordVoicing.root == root,
-                ChordVoicing.quality == quality,
-                cast(ChordVoicing.frets, String) == json.dumps(list(f.frets)),
-            ).first()
-            if match:
-                matches.append(match)
-        if not matches:
-            matches = db.session.query(ChordVoicing).filter(
-                ChordVoicing.root == root,
-                ChordVoicing.quality == quality,
-            ).all()
-        return matches
+        # Single query — with all voicings seeded this is both faster and simpler
+        # than doing N individual finger-by-finger lookups.
+        return db.session.query(ChordVoicing).filter(
+            ChordVoicing.root == root,
+            ChordVoicing.quality == quality,
+        ).all()
 
     def _generate_dynamic_voicings(
         self, chord_name: str, root: str, quality: str, notes: List[str]
@@ -72,12 +62,13 @@ class ChordVoicingQueryHelper:
         fingerings = self._fretting_service.find_fingerings(notes)
         refs = []
         for i, f in enumerate(fingerings):
+            frets_list = list(f.frets)
             refs.append(VoicingRef(
                 id=-(i + 1),  # negative IDs for dynamic voicings
                 root=root,
                 quality=quality,
                 name=f"{chord_name} voicing {i + 1}",
-                frets=list(f.frets),
-                fingers=[0] * 6,
+                frets=frets_list,
+                fingers=self._fingering_calculator.calculate(frets_list),
             ))
         return refs

@@ -11,6 +11,6 @@
       <option [value]="i">{{ v.name }}</option>
     }
   </select>
-  <app-tab-renderer [frets]="chord.voicings[chord.selIdx]?.frets || []" />
+  <app-tab-renderer [frets]="chord.voicings[chord.selIdx]?.frets || []" [fingers]="chord.voicings[chord.selIdx]?.fingers" />
   <div class="chord-label">{{ isAnchor ? 'Section Anchor' : 'Register Locked' }}</div>
 </div>

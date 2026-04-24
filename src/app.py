@@ -27,6 +27,9 @@ def create_app() -> Flask:
     app = Flask(__name__)
     CORS(app)
 
+    # 5. Store container on the app so CLI commands can access it
+    app.container = container
+
     # Configure database
     db_user = os.environ.get("POSTGRES_USER", "user")
     db_password = os.environ.get("POSTGRES_PASSWORD", "password")
@@ -41,7 +44,7 @@ def create_app() -> Flask:
     # Register CLI commands
     seed_db.init_app(app)
 
-    # 5. Register blueprints
+    # 6. Register blueprints
     app.register_blueprint(api_blueprint)
     app.register_blueprint(auth_blueprint)
 

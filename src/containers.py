@@ -9,6 +9,8 @@ from implementations.voicing_selector import VoicingSelector
 from implementations.chord_voicing_query_helper import ChordVoicingQueryHelper
 from implementations.key_service import DiatonicKeyService
 from implementations.theory_service import PychordTheoryService
+from implementations.voicing_seeder import VoicingSeeder
+from implementations.fingering_calculator import FingeringCalculator
 from services import ChordService, FrettingService, PlayabilityFilter, TabFormatter
 from services import VoiceLeadingService, KeyService, TheoryService
 
@@ -34,8 +36,12 @@ class Container(containers.DeclarativeContainer):
         VoicingSelector, characteristics_calculator=characteristics
     )
 
+    fingering_calculator = providers.Factory(FingeringCalculator)
+
     query_helper = providers.Factory(
-        ChordVoicingQueryHelper, fretting_service=fretting_service
+        ChordVoicingQueryHelper,
+        fretting_service=fretting_service,
+        fingering_calculator=fingering_calculator,
     )
 
     voice_leading_service: providers.Provider[VoiceLeadingService] = providers.Singleton(
@@ -56,4 +62,11 @@ class Container(containers.DeclarativeContainer):
 
     tab_formatter: providers.Provider[TabFormatter] = providers.Factory(
         TabStyleFormatter
+    )
+
+    voicing_seeder: providers.Provider[VoicingSeeder] = providers.Factory(
+        VoicingSeeder,
+        fretting_service=fretting_service,
+        chord_service=chord_service,
+        fingering_calculator=fingering_calculator,
     )

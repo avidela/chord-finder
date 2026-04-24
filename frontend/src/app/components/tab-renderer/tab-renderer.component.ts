@@ -11,10 +11,23 @@ export class TabRendererComponent {
   @Input() compact = false;
 
   @Input() set frets(value: (number | string)[]) {
-    this.rendered = this.render(value);
+    this.rendered = this.render(value, this._fingers);
   }
 
-  private render(tab: (number | string)[]): string {
+  private _fingers: (number | string)[] | null = null;
+
+  @Input() set fingers(value: (number | string)[] | undefined | null) {
+    this._fingers = value ?? null;
+    this.rendered = this.render(this._lastFrets, this._fingers);
+  }
+
+  private _lastFrets: (number | string)[] = [];
+
+  private render(
+    tab: (number | string)[],
+    fingers?: (number | string)[] | null,
+  ): string {
+    this._lastFrets = tab;
     const strings = ['e', 'B', 'G', 'D', 'A', 'E'];
     let max = 0, min = 99;
     let hasO = false;
@@ -31,8 +44,13 @@ export class TabRendererComponent {
     const start = (hasO && min > 3) ? min - 1 : (!hasO && min > 2 ? min : 1);
     const end = Math.max(start + 2, max);
 
-    let out = '    ';
-    for (let f = start; f <= end; f++) out += f < 10 ? `${f}  ` : `${f} `;
+    const colWidth = this.compact ? 3 : 4;
+    let out = ' '.repeat(colWidth);
+    for (let f = start; f <= end; f++) {
+      const label = String(f);
+      out += label;
+      out += ' '.repeat(colWidth - label.length);
+    }
     out += '\n';
 
     for (let i = 0; i < 6; i++) {
@@ -40,8 +58,19 @@ export class TabRendererComponent {
       const muted = fVal === 'x' || fVal === 'X';
       const nF = muted ? 0 : Number(fVal);
       out += strings[i] + (muted ? ' x|' : nF === 0 ? ' 0|' : '  |');
-      for (let f = start; f <= end; f++)
-        out += (!muted && f === nF) ? '-•-|' : '---|';
+
+      for (let f = start; f <= end; f++) {
+        if (!muted && f === nF) {
+          const finger = fingers?.[5 - i];
+          const fn =
+            finger !== undefined && finger !== null && finger !== 0 && finger !== 'x'
+              ? String(finger)
+              : '•';
+          out += this.compact ? `-${fn}|` : `-${fn}-|`;
+        } else {
+          out += this.compact ? '--|' : '---|';
+        }
+      }
       out += '\n';
     }
     return out;

@@ -12,6 +12,7 @@ from services import (
     KeyService,
     TheoryService,
 )
+from implementations.fingering_calculator import FingeringCalculator
 from implementations.voicing_ref import VoicingRef
 
 api = Blueprint("api", __name__, url_prefix="/api/v1")
@@ -27,6 +28,7 @@ def get_chord(
     fretting_service: FrettingService = Provide[Container.fretting_service],
     tab_formatter: TabFormatter = Provide[Container.tab_formatter],
     theory_service: TheoryService = Provide[Container.theory_service],
+    fingering_calculator: FingeringCalculator = Provide[Container.fingering_calculator],  # type: ignore[arg-type]
 ):
     try:
         theory = theory_service.get_chord_spelling(chord_name)
@@ -35,11 +37,12 @@ def get_chord(
 
         voicings = []
         for i, f in enumerate(fingerings):
+            frets_list = list(f.frets)
             voicings.append({
                 "id": -(i + 1),
                 "name": f"{chord_name} voicing {i + 1}",
-                "frets": list(f.frets),
-                "fingers": [0] * 6,
+                "frets": frets_list,
+                "fingers": fingering_calculator.calculate(frets_list),
                 "formatted_tab": tab_formatter.format(f),
             })
 
