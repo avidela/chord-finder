@@ -12,6 +12,8 @@ dependencies = [
     "Flask-SQLAlchemy",
     "Flask-Migrate",
     "PyJWT",
+    "click",
+    "Werkzeug",
 ]
 
 [project.optional-dependencies]
@@ -44,6 +46,12 @@ src = ["src"]
 select = ["E", "W", "F", "I", "B"]
 
 [tool.deptry]
-known_first_party = ["src"]
+known_first_party = [
+    "api", "cli", "domain", "infrastructure",
+]
 optional_dependencies_dev_groups = ["dev", "test"]
+
+[tool.deptry.per_rule_ignores]
+DEP002 = ["psycopg2-binary"]
+DEP003 = ["click", "werkzeug"]
 

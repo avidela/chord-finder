@@ -1,6 +1,6 @@
 import pytest
-from implementations.chords import PyChordChordService
 
+from domain.chords.service import PyChordChordService
 
 _service = PyChordChordService()
 

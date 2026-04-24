@@ -1,5 +1,5 @@
-from implementations.guitar import StandardTuningFrettingService, FretSpanFilter
-
+from domain.fretboard.filters import FretSpanFilter
+from domain.fretboard.service import StandardTuningFrettingService
 
 _service = StandardTuningFrettingService(
     playability_filters=[FretSpanFilter(max_span=5)]
@@ -7,7 +7,6 @@ _service = StandardTuningFrettingService(
 
 
 def _fret_lists(fingerings):
-    """Convert Fingering objects to plain list-of-fret-representations for assertions."""
     return [list(f.frets) for f in fingerings]
 
 
