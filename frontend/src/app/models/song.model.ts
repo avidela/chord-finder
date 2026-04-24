@@ -1,12 +1,16 @@
 import { ChordVoicing } from './chord.model';
 
+export type ChordType = 'break' | 'character_change' | undefined;
+export type BlockCharacter = 'intimate' | 'building' | 'open';
+
 export interface SongChord {
   id: string;
   root: string;
   quality: string;
   voicings: ChordVoicing[];
   selIdx: number;
-  type?: 'break';
+  type?: ChordType;
+  character?: BlockCharacter;
 }
 
 export interface SongSection {

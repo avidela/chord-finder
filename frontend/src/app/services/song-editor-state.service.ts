@@ -3,7 +3,7 @@ import { ApiService } from './api.service';
 import { ToastService } from './toast.service';
 import { VoiceLeadingService } from './voice-leading.service';
 import { DiatonicChord, ProgressionTemplate } from '../models/key.model';
-import { SongSection, SongChord } from '../models/song.model';
+import { SongSection, SongChord, BlockCharacter } from '../models/song.model';
 
 @Injectable()
 export class SongEditorState {
@@ -51,7 +51,8 @@ export class SongEditorState {
     this.api.getChord(`${root}${q}`).subscribe({
       next: data => this.sections.update(s => s.map(sec => {
         if (sec.id !== sectionId) return sec;
-        const c = this.newChord(root, quality, data.voicings, this.vl.pickBestVoicing(sec.chords, data.voicings));
+        const char = this.blockCharacter(sec.chords);
+        const c = this.newChord(root, quality, data.voicings, this.vl.pickBestVoicing(sec.chords, data.voicings, char));
         return { ...sec, chords: [...sec.chords, c] };
       })),
       error: err => this.toast.error(`Chord ${root}${q} not found: ${err.error?.error || err.message}`),
@@ -61,6 +62,18 @@ export class SongEditorState {
   addBreak(sid: string): void {
     const brk = this.breakChord();
     this.sections.update(s => s.map(sec => sec.id !== sid ? sec : { ...sec, chords: [...sec.chords, brk] }));
+  }
+
+  addCharacterChange(sid: string, character: BlockCharacter = 'building'): void {
+    const cc = this.characterChangeChord(character);
+    this.sections.update(s => s.map(sec => sec.id !== sid ? sec : { ...sec, chords: [...sec.chords, cc] }));
+  }
+
+  updateCharacter(sectionId: string, chordId: string, character: BlockCharacter): void {
+    this.sections.update(s => s.map(sec => sec.id !== sectionId ? sec : {
+      ...sec,
+      chords: sec.chords.map(c => c.id === chordId ? { ...c, character } : c),
+    }));
   }
 
   removeChord(sectionId: string, chordId: string): void {
@@ -101,5 +114,18 @@ export class SongEditorState {
   private emptySection(name: string): SongSection { return { id: crypto.randomUUID(), name, chords: [] }; }
   private breakChord(): SongChord {
     return { id: crypto.randomUUID(), root: '', quality: '', voicings: [], selIdx: 0, type: 'break' };
+  }
+  private characterChangeChord(character: BlockCharacter): SongChord {
+    return { id: crypto.randomUUID(), root: '', quality: '', voicings: [], selIdx: 0, type: 'character_change', character };
+  }
+
+  /** Get character for the current block (trailing character_change, or 'intimate'). */
+  private blockCharacter(chords: SongChord[]): BlockCharacter {
+    for (let i = chords.length - 1; i >= 0; i--) {
+      const c = chords[i];
+      if (c.type === 'character_change' && c.character) return c.character;
+      if (c.type === 'break') break;
+    }
+    return 'intimate';
   }
 }

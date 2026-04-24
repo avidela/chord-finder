@@ -25,6 +25,9 @@
         Add Manual
       </button>
       <button class="btn btn-outline btn-sm" (click)="addBreak.emit()">New Line</button>
+      <button class="btn btn-outline btn-sm" (click)="cycleShift(); addCharacterChange.emit(shiftChar)">
+        ▸ {{ shiftChar }}
+      </button>
     </div>
   </div>
 </div>

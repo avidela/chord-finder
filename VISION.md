@@ -84,7 +84,19 @@ remembers the voicing that was used before and biases toward it.
    home; crossing a character change resets memory
 4. **Context-aware** — electric bias, character block personality
 
-## Non-goals
+## Future (v2+) considerations
+
+### Public song library
+- Songs can be marked public (read-only)
+- Non-logged-in users can browse and view public songs
+- A logged-in user can copy a public song to their own songbook
+
+### Songbooks / Setlists
+- Users can create multiple collections (setlists) with custom names
+- A song can belong to multiple setlists
+- Useful for organising by service date, gig, or key
+
+## Non-goals (v1)
 
 - Not a general-purpose chord dictionary (there are plenty)
 - Not a music theory tutor

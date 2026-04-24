@@ -7,6 +7,7 @@ import { ChordTileComponent } from '../../components/chord-tile/chord-tile.compo
 import { AddChordPanelComponent } from '../../components/add-chord-panel/add-chord-panel.component';
 import { ChordExplorerComponent } from '../../components/chord-explorer/chord-explorer.component';
 import { TheoryCardComponent } from '../../components/theory-card/theory-card.component';
+import { BlockCharacter } from '../../models/song.model';
 
 @Component({
   selector: 'app-song-editor',
@@ -34,8 +35,21 @@ export class SongEditorComponent implements OnInit {
   updateSectionName = (id: string, name: string) => this.state.updateSectionName(id, name);
   addChord = (sectionId: string, root: string, quality: string) => this.state.addChord(sectionId, root, quality);
   addBreak = (sectionId: string) => this.state.addBreak(sectionId);
+  addCharacterChange = (sectionId: string, character: BlockCharacter) => this.state.addCharacterChange(sectionId, character);
+  updateCharacter = (sectionId: string, chordId: string, character: BlockCharacter) => this.state.updateCharacter(sectionId, chordId, character);
   removeChord = (sectionId: string, chordId: string) => this.state.removeChord(sectionId, chordId);
   onVoicingChange = (sectionId: string, chordId: string, idx: number) => this.state.onVoicingChange(sectionId, chordId, idx);
   selectChord = (sectionId: string, chordId: string) => this.state.selectChord(sectionId, chordId);
   saveSong = () => this.state.saveSong();
+
+  characterLabel(char: BlockCharacter): string {
+    return { intimate: 'Intimate', building: 'Building', open: 'Open' }[char] || char;
+  }
+
+  cycleChar(sectionId: string, chordId: string, current?: BlockCharacter): void {
+    const chars: BlockCharacter[] = ['intimate', 'building', 'open'];
+    const idx = chars.indexOf(current || 'intimate');
+    const next = chars[(idx + 1) % chars.length];
+    this.updateCharacter(sectionId, chordId, next);
+  }
 }

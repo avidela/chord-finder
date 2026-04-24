@@ -37,14 +37,16 @@
 .chord-grid { display: flex; flex-wrap: wrap; gap: 1rem; }
 
 /* Line break */
-.line-break {
+.line-break,
+.character-change {
   width: 100%;
   border-top: 2px dashed var(--border);
   position: relative;
   margin: 0.25rem 0;
 }
 
-.line-break button {
+.line-break button,
+.character-change button {
   position: absolute;
   left: 0;
   top: -0.75rem;
@@ -56,6 +58,35 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.character-badge {
+  position: absolute;
+  left: 1.75rem;
+  top: -0.7rem;
+  font-size: 0.625rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.character-badge.char-intimate {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.character-badge.char-building {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.character-badge.char-open {
+  background: #dcfce7;
+  color: #15803d;
 }
 
 /* Add section footer */

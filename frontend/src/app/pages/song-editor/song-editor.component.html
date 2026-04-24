@@ -45,6 +45,15 @@
               <div class="line-break">
                 <button class="btn btn-danger btn-xs" (click)="removeChord(section.id, chord.id)">✕</button>
               </div>
+            } @else if (chord.type === 'character_change') {
+              <div class="character-change">
+                <span class="character-badge" [class]="'char-' + chord.character"
+                      (click)="cycleChar(section.id, chord.id, chord.character)"
+                      title="Click to cycle character">
+                  ▸ {{ characterLabel(chord.character || 'intimate') }}
+                </span>
+                <button class="btn btn-danger btn-xs" (click)="removeChord(section.id, chord.id)">✕</button>
+              </div>
             } @else {
               <app-chord-tile
                 [chord]="chord"
@@ -59,7 +68,8 @@
             [key]="selectedKey()"
             [diatonic]="diatonic()"
             (add)="addChord(section.id, $event.root, $event.quality)"
-            (addBreak)="addBreak(section.id)" />
+            (addBreak)="addBreak(section.id)"
+            (addCharacterChange)="addCharacterChange(section.id, $event)" />
         </div>
       </div>
     }
