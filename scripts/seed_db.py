@@ -106,6 +106,15 @@ def seed_db_command():
     db.session.query(Song).delete() # Delete songs first to avoid foreign key constraints
     db.session.query(User).delete()
     db.session.query(ChordVoicing).delete()
+
+    # ── Default user (from env vars) ───────────────────
+    import os
+    from auth.services import hash_password
+    default_user = os.environ.get("DEFAULT_USER")
+    default_pass = os.environ.get("DEFAULT_PASS")
+    if default_user and default_pass:
+        db.session.add(User(username=default_user, password_hash=hash_password(default_pass)))
+        click.echo(f"Created default user: {default_user}")
     
     click.echo("Seeding database...")
 

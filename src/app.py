@@ -3,7 +3,7 @@ from flask import Flask
 from flask_cors import CORS
 from flask_migrate import Migrate
 
-from api.routes import api_blueprint
+from api.routes import api as api_blueprint
 from auth.routes import auth_blueprint
 from containers import Container
 from domain_models import db

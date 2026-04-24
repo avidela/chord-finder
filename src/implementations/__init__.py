@@ -5,3 +5,6 @@ from .voice_leading import StandardVoiceLeadingService
 from .voicing_characteristics import VoicingCharacteristicsCalculator
 from .voicing_selector import VoicingSelector
 from .chord_voicing_query_helper import ChordVoicingQueryHelper
+from .key_service import DiatonicKeyService
+from .theory_service import PychordTheoryService
+from .voicing_ref import VoicingRef

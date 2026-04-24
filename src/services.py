@@ -1,5 +1,5 @@
 from abc import ABC, abstractmethod
-from typing import List
+from typing import List, Dict
 
 from domain_models import Fingering
 
@@ -54,4 +54,32 @@ class VoiceLeadingService(ABC):
         Calculates the best voice-led progression for a list of chord names.
         Returns a list of dicts, each representing a chosen ChordVoicing.
         """
+        pass
+
+
+class KeyService(ABC):
+    """An interface for a service that provides diatonic key information."""
+
+    @abstractmethod
+    def get_diatonic_chords(self, key: str) -> Dict:
+        """Returns diatonic chords for a given key."""
+        pass
+
+    @abstractmethod
+    def get_common_progressions(self) -> List[Dict]:
+        """Returns common chord progressions."""
+        pass
+
+
+class TheoryService(ABC):
+    """An interface for a service that provides music theory insights."""
+
+    @abstractmethod
+    def get_chord_spelling(self, chord_name: str) -> Dict:
+        """Returns note spelling and interval formula for a chord."""
+        pass
+
+    @abstractmethod
+    def get_available_qualities(self) -> List[str]:
+        """Returns all available chord quality types."""
         pass

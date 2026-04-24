@@ -1,6 +1,5 @@
-version: '3.8'
-
 services:
+  # ── Database ──────────────────────────────────────────────
   postgres:
     image: postgres:15-alpine
     container_name: chord_finder_db
@@ -18,14 +17,49 @@ services:
       timeout: 5s
       retries: 5
 
+  # ── DB Admin UI (optional) ───────────────────────────────
   adminer:
     image: adminer
     container_name: chord_finder_adminer
     ports:
       - "8080:8080"
+    command: php -S 0.0.0.0:8080 -t /var/www/html
     depends_on:
       postgres:
         condition: service_healthy
+
+  # ── Flask Backend ────────────────────────────────────────
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: chord_finder_backend
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_HOST: postgres
+      POSTGRES_DB: chord_finder
+      SECRET_KEY: "change-this-in-production"
+      DEFAULT_USER: admin
+      DEFAULT_PASS: chordfinder
+    ports:
+      - "5000:5000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  # ── Angular Frontend (set BUILD_CONFIG=development for dev) ──
+  frontend:
+    build:
+      context: frontend
+      dockerfile: Dockerfile
+      args:
+        BUILD_CONFIG: ${BUILD_CONFIG:-production}
+    container_name: chord_finder_frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
 
 volumes:
   pg_data:
