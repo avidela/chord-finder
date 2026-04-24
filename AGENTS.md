@@ -14,15 +14,23 @@ Browser → Nginx (:3000) → /api/* → Flask (:5000) → PostgreSQL
 - Backend: Flask + SQLAlchemy + dependency-injector
 - Frontend: Angular 21 **zoneless** (no Zone.js), standalone components, signals
 - Auth: JWT token in `Authorization: Bearer` header
-- DI: Flask uses `containers.py` wiring; Angular uses `inject()` in constructors
+- DI: `infrastructure/dependency/container.py`; Angular uses `inject()` in constructors
 
 ## Important files
 
 | File | Purpose |
 |------|---------|
-| `src/api/routes.py` | All REST endpoints |
-| `src/implementations/voice_leading.py` | Voice leading algorithm |
-| `src/auth/services.py` | JWT encode/decode |
+| `src/api/chords.py` | Chord lookup, theory, qualities |
+| `src/api/voice_leading.py` | Voice leading endpoint |
+| `src/api/songs.py` | Song CRUD |
+| `src/api/auth.py` | Login/register |
+| `src/api/keys.py` | Diatonic key info |
+| `src/infrastructure/authentication/jwt_service.py` | JWT encode/decode |
+| `src/infrastructure/dependency/container.py` | DI wiring |
+| `src/domain/voice_leading/service.py` | Voice leading algorithm |
+| `src/domain/fretboard/calculator.py` | Fingering calc + validity |
+| `src/domain/voicings/namer.py` | Voicing naming pipeline |
+| `src/cli/seed_db.py` | DB seeding |
 | `frontend/src/app/app.config.ts` | Angular providers (zoneless) |
 | `frontend/src/app/services/api.service.ts` | HTTP client to backend |
 | `frontend/src/app/services/auth.interceptor.ts` | Attaches JWT to requests |

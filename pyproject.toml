@@ -24,6 +24,7 @@ dev = [
     "black",
     "ruff",
     "deptry",
+    "pre-commit",
 ]
 
 [tool.setuptools.packages.find]
