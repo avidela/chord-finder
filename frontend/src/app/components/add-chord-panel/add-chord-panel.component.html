@@ -1,0 +1,30 @@
+<div class="add-panel card">
+  <h3>Quick Add ({{ key }})</h3>
+  <div class="diatonic-btns">
+    @for (ch of diatonic; track ch.numeral) {
+      <button class="btn btn-outline btn-sm"
+              (click)="add.emit({ root: ch.root, quality: ch.quality })">
+        {{ ch.root }}{{ ch.quality === 'minor' ? 'm' : '' }}
+      </button>
+    }
+  </div>
+  <div class="manual-add">
+    <select class="select" [(ngModel)]="manualRoot">
+      <option>A</option><option>B</option><option>C</option>
+      <option>D</option><option>E</option><option>F</option><option>G</option>
+    </select>
+    <select class="select" [(ngModel)]="manualQuality">
+      <option value="major">Major</option><option value="minor">Minor</option>
+      <option value="sus2">Sus2</option><option value="sus4">Sus4</option>
+      <option value="5">Power (5)</option><option value="7">Dom 7</option>
+      <option value="maj7">Maj 7</option><option value="min7">Min 7</option>
+    </select>
+    <div class="add-row-btns">
+      <button class="btn btn-primary btn-sm"
+              (click)="add.emit({ root: manualRoot, quality: manualQuality }); manualRoot='A'; manualQuality='major'">
+        Add Manual
+      </button>
+      <button class="btn btn-outline btn-sm" (click)="addBreak.emit()">New Line</button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,16 @@
+<div class="chord-tile card" (click)="theoryClick.emit()">
+  <div class="chord-tile-header">
+    <strong>{{ chord.root }} {{ chord.quality }}</strong>
+    <button class="btn btn-ghost btn-xs"
+            (click)="remove.emit(); $event.stopPropagation()">✕</button>
+  </div>
+  <select class="select voicing-select"
+          [ngModel]="chord.selIdx"
+          (ngModelChange)="voicingChange.emit($event); $event.stopPropagation()">
+    @for (v of chord.voicings; track i; let i = $index) {
+      <option [value]="i">{{ v.name }}</option>
+    }
+  </select>
+  <app-tab-renderer [frets]="chord.voicings[chord.selIdx]?.frets || []" />
+  <div class="chord-label">{{ isAnchor ? 'Section Anchor' : 'Register Locked' }}</div>
+</div>

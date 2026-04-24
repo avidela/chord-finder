@@ -1,0 +1,26 @@
+.login-page {
+  display: flex;
+  justify-content: center;
+  padding-top: 4rem;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 320px;
+}
+
+h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  margin-bottom: 1.25rem;
+}
+
+.field { margin-bottom: 1rem; }
+
+.toggle {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--primary);
+  cursor: pointer;
+  margin-top: 1rem;
+}

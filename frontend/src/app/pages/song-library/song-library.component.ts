@@ -9,36 +9,8 @@ import { SongSummary } from '../../models/song.model';
   selector: 'app-song-library',
   standalone: true,
   imports: [CommonModule],
-  template: `
-    <div class="library-page">
-      <h2>Saved Arrangements</h2>
-      @if (songs().length === 0) {
-        <p class="empty">No songs saved yet.</p>
-      } @else {
-        <div class="song-list">
-          @for (s of songs(); track s.id) {
-            <div class="song-row card">
-              <div class="song-info" (click)="loadSong(s.id!)">
-                <strong>{{ s.title }}</strong>
-                <span class="meta">Key of {{ s.key }}</span>
-              </div>
-              <button class="btn btn-danger btn-sm" (click)="deleteSong(s.id!)">🗑</button>
-            </div>
-          }
-        </div>
-      }
-    </div>
-  `,
-  styles: [`
-    .library-page { max-width: 40rem; margin: 0 auto; }
-    h2 { font-size: 1.25rem; font-weight: 800; margin-bottom: 1.5rem; }
-    .empty { color: var(--text-muted); font-style: italic; }
-    .song-list { display: flex; flex-direction: column; gap: 0.75rem; }
-    .song-row { display: flex; justify-content: space-between; align-items: center; }
-    .song-info { cursor: pointer; flex: 1; }
-    .song-info strong { display: block; font-size: 1rem; }
-    .meta { font-size: 0.625rem; color: var(--text-muted); font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; }
-  `],
+  templateUrl: './song-library.component.html',
+  styleUrls: ['./song-library.component.scss'],
 })
 export class SongLibraryComponent implements OnInit {
   private api = inject(ApiService);
@@ -46,9 +18,7 @@ export class SongLibraryComponent implements OnInit {
   private toast = inject(ToastService);
   songs = signal<SongSummary[]>([]);
 
-  ngOnInit(): void {
-    this.load();
-  }
+  ngOnInit(): void { this.load(); }
 
   load(): void {
     this.api.listSongs().subscribe({
@@ -60,7 +30,6 @@ export class SongLibraryComponent implements OnInit {
   loadSong(id: number): void {
     this.api.getSong(id).subscribe({
       next: song => {
-        // Store in session and navigate
         sessionStorage.setItem('loaded-song', JSON.stringify(song));
         this.router.navigate(['/']);
       },

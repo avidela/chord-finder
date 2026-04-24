@@ -8,34 +8,8 @@ import { ToastService } from '../../services/toast.service';
   selector: 'app-login',
   standalone: true,
   imports: [FormsModule],
-  template: `
-    <div class="login-page">
-      <div class="card login-card">
-        <h2>{{ isRegister ? 'Register' : 'Login' }}</h2>
-        <div class="field">
-          <label class="label">Username</label>
-          <input class="input" [(ngModel)]="username" />
-        </div>
-        <div class="field">
-          <label class="label">Password</label>
-          <input class="input" type="password" [(ngModel)]="password" />
-        </div>
-        <button class="btn btn-primary" style="width:100%;justify-content:center" (click)="submit()">
-          {{ isRegister ? 'Register' : 'Login' }}
-        </button>
-        <p class="toggle" (click)="isRegister = !isRegister">
-          {{ isRegister ? 'Have an account? Login' : 'New? Register' }}
-        </p>
-      </div>
-    </div>
-  `,
-  styles: [`
-    .login-page { display: flex; justify-content: center; padding-top: 4rem; }
-    .login-card { width: 100%; max-width: 320px; }
-    h2 { font-size: 1.25rem; font-weight: 800; margin-bottom: 1.25rem; }
-    .field { margin-bottom: 1rem; }
-    .toggle { text-align: center; font-size: 0.75rem; color: var(--primary); cursor: pointer; margin-top: 1rem; }
-  `],
+  templateUrl: './login.component.html',
+  styleUrls: ['./login.component.scss'],
 })
 export class LoginComponent {
   private auth = inject(AuthService);

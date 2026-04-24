@@ -3,24 +3,12 @@ import { Component, Input } from '@angular/core';
 @Component({
   selector: 'app-tab-renderer',
   standalone: true,
-  template: `<pre class="tab-block">{{ rendered }}</pre>`,
-  styles: [`
-    .tab-block {
-      font-family: 'SF Mono', 'Fira Code', monospace;
-      font-size: 0.625rem;
-      line-height: 1.1;
-      color: var(--tab-text);
-      background: var(--tab-bg);
-      padding: 0.75rem;
-      border-radius: var(--radius);
-      overflow-x: auto;
-      white-space: pre;
-      margin: 0;
-    }
-  `],
+  templateUrl: './tab-renderer.component.html',
+  styleUrls: ['./tab-renderer.component.scss'],
 })
 export class TabRendererComponent {
   rendered = '';
+  @Input() compact = false;
 
   @Input() set frets(value: (number | string)[]) {
     this.rendered = this.render(value);
@@ -28,8 +16,7 @@ export class TabRendererComponent {
 
   private render(tab: (number | string)[]): string {
     const strings = ['e', 'B', 'G', 'D', 'A', 'E'];
-    let max = 0;
-    let min = 99;
+    let max = 0, min = 99;
     let hasO = false;
 
     for (const f of tab) {
@@ -53,10 +40,8 @@ export class TabRendererComponent {
       const muted = fVal === 'x' || fVal === 'X';
       const nF = muted ? 0 : Number(fVal);
       out += strings[i] + (muted ? ' x|' : nF === 0 ? ' 0|' : '  |');
-      for (let f = start; f <= end; f++) {
-        if (!muted && f === nF) out += '-•-|';
-        else out += '---|';
-      }
+      for (let f = start; f <= end; f++)
+        out += (!muted && f === nF) ? '-•-|' : '---|';
       out += '\n';
     }
     return out;

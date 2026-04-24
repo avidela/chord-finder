@@ -1,0 +1,43 @@
+.add-panel {
+  width: 260px;
+  border: 3px dashed var(--border);
+  background: var(--bg-muted);
+}
+
+h3 {
+  font-size: 0.5625rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-bottom: 0.75rem;
+}
+
+.diatonic-btns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.375rem;
+  margin-bottom: 1rem;
+}
+
+.manual-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.manual-add select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.add-row-btns {
+  display: flex;
+  gap: 0.375rem;
+  width: 100%;
+  margin-top: 0.25rem;
+}
+
+.add-row-btns button { flex: 1; }

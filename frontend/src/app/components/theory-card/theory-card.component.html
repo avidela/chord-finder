@@ -1,0 +1,8 @@
+<div class="card theory-card">
+  <h2 class="label" style="color:var(--primary-light)">Voicing Insights</h2>
+  @if (content(); as html) {
+    <div [innerHTML]="html"></div>
+  } @else {
+    <p class="hint">Click a chord to see insights…</p>
+  }
+</div>

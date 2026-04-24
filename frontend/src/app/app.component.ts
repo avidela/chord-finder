@@ -3,7 +3,7 @@ import { RouterModule } from '@angular/router';
 import { ThemeService } from './services/theme.service';
 import { AuthService } from './services/auth.service';
 import { SwUpdateService } from './services/sw-update.service';
-import { ToastComponent } from './components/toast.component';
+import { ToastComponent } from './components/toast/toast.component';
 import { AsyncPipe } from '@angular/common';
 
 @Component({

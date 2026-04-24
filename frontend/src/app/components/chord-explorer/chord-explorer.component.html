@@ -1,0 +1,21 @@
+<div class="card">
+  <h2 class="label">Quick Lookup</h2>
+  <div class="explorer-controls">
+    <select class="select" [(ngModel)]="root">
+      <option>A</option><option>B</option><option>C</option>
+      <option>D</option><option>E</option><option>F</option><option>G</option>
+    </select>
+    <select class="select" [(ngModel)]="quality">
+      <option value="major">Major</option><option value="minor">Minor</option>
+      <option value="sus2">Sus2</option><option value="sus4">Sus4</option>
+      <option value="5">Power (5)</option><option value="7">Dom 7</option>
+      <option value="maj7">Maj 7</option><option value="min7">Min 7</option>
+    </select>
+  </div>
+  <button class="btn btn-primary" style="width:100%;justify-content:center" (click)="lookup()">
+    Preview Chord
+  </button>
+  @if (frets()) {
+    <app-tab-renderer [frets]="frets()!" [compact]="true" />
+  }
+</div>

@@ -1,0 +1,28 @@
+.chord-tile {
+  width: 220px;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.chord-tile:hover { transform: scale(1.02); }
+
+.chord-tile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 1rem;
+  font-weight: 800;
+  margin-bottom: 0.75rem;
+}
+
+.voicing-select { font-size: 0.625rem; margin-bottom: 0.75rem; }
+
+.chord-label {
+  text-align: center;
+  font-size: 0.5625rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-top: 0.75rem;
+}

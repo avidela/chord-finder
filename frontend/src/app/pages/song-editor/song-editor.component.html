@@ -1,11 +1,11 @@
 <div class="editor-layout">
-  <!-- ── Left sidebar ──────────────────────────────── -->
+  <!-- Left sidebar -->
   <aside class="sidebar">
     <div class="card">
       <h2 class="label">Song Info</h2>
       <div class="field">
         <label class="label">Title</label>
-        <input class="input title-input" [(ngModel)]="title" />
+        <input class="input title-input" [ngModel]="title()" (ngModelChange)="title.set($event)" />
       </div>
       <div class="field">
         <label class="label">Key</label>
@@ -23,41 +23,12 @@
       </button>
     </div>
 
-    <!-- Theory sidebar -->
-    <div class="card theory-card">
-      <h2 class="label" style="color:var(--primary-light)">Voicing Insights</h2>
-      <div [innerHTML]="theoryContent()"></div>
-    </div>
+    <app-theory-card [chord]="selectedChord()" />
 
-    <!-- Explorer -->
-    <div class="card">
-      <h2 class="label">Quick Lookup</h2>
-      <div class="explorer-controls">
-        <select class="select" [(ngModel)]="explorerRoot">
-          <option>A</option><option>B</option><option>C</option>
-          <option>D</option><option>E</option><option>F</option><option>G</option>
-        </select>
-        <select class="select" [(ngModel)]="explorerQuality">
-          <option value="major">Major</option>
-          <option value="minor">Minor</option>
-          <option value="sus2">Sus2</option>
-          <option value="sus4">Sus4</option>
-          <option value="5">Power (5)</option>
-          <option value="7">Dom 7</option>
-          <option value="maj7">Maj 7</option>
-          <option value="min7">Min 7</option>
-        </select>
-      </div>
-      <button class="btn btn-primary" style="width:100%;justify-content:center" (click)="exploreChord()">
-        Preview Chord
-      </button>
-      @if (showExplorer()) {
-        <pre class="explorer-tab">{{ explorerTab() }}</pre>
-      }
-    </div>
+    <app-chord-explorer />
   </aside>
 
-  <!-- ── Main area: sections ───────────────────────── -->
+  <!-- Main area: sections -->
   <section class="main-area">
     @for (section of sections(); track section.id) {
       <div class="section-block">
@@ -72,74 +43,27 @@
           @for (chord of section.chords; track chord.id) {
             @if (chord.type === 'break') {
               <div class="line-break">
-                <button class="btn btn-danger btn-xs" (click)="removeBreak(section.id, chord.id)">✕</button>
+                <button class="btn btn-danger btn-xs" (click)="removeChord(section.id, chord.id)">✕</button>
               </div>
             } @else {
-              <div class="chord-tile card" (click)="showTheory(section.id, chord.id)">
-                <div class="chord-tile-header">
-                  <strong>{{ chord.root }} {{ chord.quality }}</strong>
-                  <button class="btn btn-ghost btn-xs"
-                          (click)="removeChord(section.id, chord.id); $event.stopPropagation()">✕</button>
-                </div>
-                <select class="select voicing-select"
-                        [ngModel]="chord.selIdx"
-                        (ngModelChange)="onVoicingChange(section.id, chord.id, $event); $event.stopPropagation()">
-                  @for (v of chord.voicings; track i; let i = $index) {
-                    <option [value]="i">{{ v.name }}</option>
-                  }
-                </select>
-                <app-tab-renderer [frets]="chord.voicings[chord.selIdx]?.frets || []" />
-                <div class="chord-label">
-                  {{ section.chords.indexOf(chord) === 0 ? 'Section Anchor' : 'Register Locked' }}
-                </div>
-              </div>
+              <app-chord-tile
+                [chord]="chord"
+                [isAnchor]="section.chords.indexOf(chord) === 0"
+                (remove)="removeChord(section.id, chord.id)"
+                (voicingChange)="onVoicingChange(section.id, chord.id, $event)"
+                (theoryClick)="selectChord(section.id, chord.id)" />
             }
           }
 
-          <!-- Add chord panel -->
-          <div class="add-panel card">
-            <h3>Quick Add ({{ selectedKey() }})</h3>
-            <div class="diatonic-btns">
-              @for (ch of diatonic(); track ch.numeral) {
-                <button class="btn btn-outline btn-sm"
-                        (click)="addChord(section.id, ch.root, ch.quality)">
-                  {{ ch.root }}{{ ch.quality === 'minor' ? 'm' : '' }}
-                </button>
-              }
-            </div>
-            <div class="manual-add">
-              <select class="select" [ngModel]="manualRoot[section.id] || 'A'"
-                      (ngModelChange)="manualRoot[section.id] = $event">
-                <option>A</option><option>B</option><option>C</option>
-                <option>D</option><option>E</option><option>F</option><option>G</option>
-              </select>
-              <select class="select" [ngModel]="manualQuality[section.id] || 'major'"
-                      (ngModelChange)="manualQuality[section.id] = $event">
-                <option value="major">Major</option>
-                <option value="minor">Minor</option>
-                <option value="sus2">Sus2</option>
-                <option value="sus4">Sus4</option>
-                <option value="5">Power (5)</option>
-                <option value="7">Dom 7</option>
-                <option value="maj7">Maj 7</option>
-                <option value="min7">Min 7</option>
-              </select>
-              <div class="add-row-btns">
-                <button class="btn btn-primary btn-sm"
-                        (click)="addChord(section.id, manualRoot[section.id] || 'A', manualQuality[section.id] || 'major')">
-                  Add Manual
-                </button>
-                <button class="btn btn-outline btn-sm" (click)="addBreak(section.id)">
-                  New Line
-                </button>
-              </div>
-            </div>
-          </div>
+          <app-add-chord-panel
+            [key]="selectedKey()"
+            [diatonic]="diatonic()"
+            (add)="addChord(section.id, $event.root, $event.quality)"
+            (addBreak)="addBreak(section.id)" />
         </div>
       </div>
     }
 
-    <!-- Add section -->
     <div class="add-section-area">
       <button class="btn btn-primary add-section-btn" (click)="addSection()">
         + New Song Section
