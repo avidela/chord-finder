@@ -64,7 +64,7 @@ export class VoiceLeadingService {
     while (blockStart < chords.length) {
       const block = chords
         .slice(blockStart, blockEnd + 1)
-        .filter((c) => c.type !== 'break' && c.type !== 'character_change');
+        .filter((c) => c.type !== 'character_change');
 
       if (block.length >= 2) {
         const char = this.blocks.blockCharacter(chords, blockStart);

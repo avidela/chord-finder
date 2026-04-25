@@ -17,6 +17,7 @@ export class ChordTileComponent {
 
   @Input() chord!: SongChord;
   @Input() isAnchor = false;
+  @Input() hideControls = false;
   @Output() remove = new EventEmitter<void>();
   @Output() voicingChange = new EventEmitter<number>();
   @Output() theoryClick = new EventEmitter<void>();

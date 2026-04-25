@@ -1,39 +1,42 @@
-<div class="chord-tile card" (click)="theoryClick.emit()">
+<div class="chord-tile card" [class.perform-tile]="hideControls" (click)="hideControls ? null : theoryClick.emit()">
   <div class="chord-tile-header">
     <strong>{{ chord.root }} {{ chord.quality }}</strong>
-    <button class="btn btn-ghost btn-xs"
-            (click)="remove.emit(); $event.stopPropagation()">✕</button>
+    @if (!hideControls) {
+      <button class="btn btn-ghost btn-xs"
+              (click)="remove.emit(); $event.stopPropagation()">✕</button>
+    }
   </div>
 
   @let filtered = state.filteredVoicingsForChord(chord);
   @let displayV = filtered.includes(chord.voicings[chord.selIdx]) ? chord.voicings[chord.selIdx] : filtered.length > 0 ? filtered[0] : chord.voicings[chord.selIdx];
 
-  <div class="voicing-nav">
-    <button class="btn btn-ghost btn-xs nav-btn" (click)="prevVoicing(filtered); $event.stopPropagation()"
-            [disabled]="filtered.length < 2">◀</button>
-    <div class="voicing-info-wrap">
-      <div class="voicing-info" (click)="showVoicingDropdown.set(!showVoicingDropdown()); $event.stopPropagation()">
-        <span class="voicing-name">{{ displayV?.name || '—' }}</span>
-        @if (displayV?.insights?.caged) {
-          <span class="caged-badge">{{ displayV?.insights?.caged }}</span>
-        }
-        <span class="voicing-pos">{{ filtered.indexOf(displayV) + 1 }}/{{ filtered.length }}</span>
-      </div>
-
-      @if (showVoicingDropdown()) {
-        <div class="voicing-dropdown" (click)="$event.stopPropagation()">
-          @for (v of filtered; track v.id) {
-            <button class="voicing-option" [class.active]="v === displayV"
-                    (click)="jumpToVoicing(chord.voicings.indexOf(v)); showVoicingDropdown.set(false)">
-              {{ v.name }}
-            </button>
+  @if (!hideControls) {
+    <div class="voicing-nav">
+      <button class="btn btn-ghost btn-xs nav-btn" (click)="prevVoicing(filtered); $event.stopPropagation()"
+              [disabled]="filtered.length < 2">◀</button>
+      <div class="voicing-info-wrap">
+        <div class="voicing-info" (click)="showVoicingDropdown.set(!showVoicingDropdown()); $event.stopPropagation()">
+          <span class="voicing-name">{{ displayV?.name || '—' }}</span>
+          @if (displayV?.insights?.caged) {
+            <span class="caged-badge">{{ displayV?.insights?.caged }}</span>
           }
+          <span class="voicing-pos">{{ filtered.indexOf(displayV) + 1 }}/{{ filtered.length }}</span>
         </div>
-      }
+        @if (showVoicingDropdown()) {
+          <div class="voicing-dropdown" (click)="$event.stopPropagation()">
+            @for (v of filtered; track v.id) {
+              <button class="voicing-option" [class.active]="v === displayV"
+                      (click)="jumpToVoicing(chord.voicings.indexOf(v)); showVoicingDropdown.set(false)">
+                {{ v.name }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+      <button class="btn btn-ghost btn-xs nav-btn" (click)="nextVoicing(filtered); $event.stopPropagation()"
+              [disabled]="filtered.length < 2">▶</button>
     </div>
-    <button class="btn btn-ghost btn-xs nav-btn" (click)="nextVoicing(filtered); $event.stopPropagation()"
-            [disabled]="filtered.length < 2">▶</button>
-  </div>
+  }
 
   <app-tab-renderer [frets]="displayV?.frets || []" [fingers]="displayV?.fingers" />
 
@@ -47,9 +50,10 @@
     </div>
   }
 
-  <div class="chord-tile-footer">
-    <span class="voicing-count">{{ filtered.length }}/{{ chord.voicings.length }} voicings</span>
-  </div>
-
-  <div class="chord-label">{{ isAnchor ? 'Section Anchor' : 'Register Locked' }}</div>
+  @if (!hideControls) {
+    <div class="chord-tile-footer">
+      <span class="voicing-count">{{ filtered.length }}/{{ chord.voicings.length }} voicings</span>
+    </div>
+    <div class="chord-label">{{ isAnchor ? 'Section Anchor' : 'Register Locked' }}</div>
+  }
 </div>

@@ -21,6 +21,8 @@ export class SongEditorComponent implements OnInit {
   theme = inject(ThemeService);
   readonly state = inject(SongEditorState);
 
+  readonly viewMode = signal<'edit' | 'perform'>('edit');
+
   title = this.state.title;
   selectedKey = this.state.selectedKey;
   sections = this.state.sections;

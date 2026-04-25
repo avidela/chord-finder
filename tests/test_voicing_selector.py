@@ -46,6 +46,15 @@ class TestVoicingSelector:
         # String 3: 5->5 diff=0, String 4: x->6 cost=1
         assert dist == 1, f"Expected 1, got {dist}"
 
+    def test_g_after_c_does_not_pick_open_strings(self):
+        """G after C at 555 should pick a voicing near fret 5, not open 000."""
+        c_555 = _v(-1, ["x", "x", 5, 5, 5, "x"])
+        g_open = _v(-50, ["x", "x", 0, 0, 0, "x"])  # D,G,B at 0
+        g_near_fret5 = _v(-52, [7, 5, 5, "x", "x", "x"])  # B,D,G at fret 5 area
+
+        best = self.selector.select_best(c_555, c_555, [g_open, g_near_fret5])
+        assert best == -52, f"Expected nearby G at fret 5 (-52), got {best}"
+
     def test_fret_move_costs_distance(self):
         """Moving a finger costs the fret difference."""
         prev = [5, "x", "x", "x", "x", "x"]

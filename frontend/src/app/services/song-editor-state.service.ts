@@ -174,12 +174,11 @@ export class SongEditorState {
     return { id: crypto.randomUUID(), root: '', quality: '', voicings: [], selIdx: 0, type: 'character_change', character };
   }
 
-  /** Get character for the current block (trailing character_change, or 'intimate'). */
+  /** Get character for the current block. */
   private blockCharacter(chords: SongChord[]): BlockCharacter {
     for (let i = chords.length - 1; i >= 0; i--) {
       const c = chords[i];
       if (c.type === 'character_change' && c.character) return c.character;
-      if (c.type === 'break') break;
     }
     return 'intimate';
   }

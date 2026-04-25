@@ -1,5 +1,13 @@
 .editor-layout { display: grid; grid-template-columns: 280px 1fr; gap: 2rem; }
 
+.editor-layout.perform-mode {
+  grid-template-columns: 1fr;
+}
+
+.editor-layout.perform-mode .sidebar {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .editor-layout { grid-template-columns: 1fr; }
 }
@@ -12,29 +20,63 @@
 .title-input { font-size: 1.125rem; font-weight: 700; }
 
 /* Sections */
-.main-area { display: flex; flex-direction: column; gap: 3rem; }
+.main-area { display: flex; flex-direction: column; gap: 2rem; }
+
+/* Toolbar */
+.editor-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--border);
+}
+
+.song-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.perform-mode .song-title {
+  font-size: 2rem;
+  text-align: center;
+  width: 100%;
+}
 
 .section-block .section-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  border-bottom: 2px solid var(--border);
-  padding-bottom: 0.5rem;
-  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.375rem;
+  margin-bottom: 1rem;
 }
 
-.section-title-input {
-  border: none;
-  background: transparent;
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: var(--text);
-  outline: none;
-  width: 60%;
+.section-title {
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.perform-mode .section-title {
+  font-size: 1.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.perform-mode .section-header {
+  border-bottom-width: 2px;
+  justify-content: center;
 }
 
 /* Chord grid */
 .chord-grid { display: flex; flex-wrap: wrap; gap: 1rem; }
+
+.perform-mode .chord-grid {
+  justify-content: center;
+  gap: 1.5rem;
+}
 
 /* Line break */
 .line-break,
@@ -90,7 +132,7 @@
 }
 
 /* Add section footer */
-.add-section-area { display: flex; justify-content: center; padding: 3rem 0; border-top: 2px dashed var(--border); }
+.add-section-area { display: flex; justify-content: center; padding: 2rem 0; }
 .add-section-btn { padding: 0.75rem 2.5rem; font-size: 0.8125rem; border-radius: 999px; }
 
 /* Filter card */
@@ -108,4 +150,19 @@
 }
 .filter-pair input[type=number] { -moz-appearance: textfield; }
 
-
+/* Print styles */
+@media print {
+  .sidebar { display: none !important; }
+  .editor-toolbar button { display: none !important; }
+  .section-header button { display: none !important; }
+  .line-break button { display: none !important; }
+  .character-change button { display: none !important; }
+  .add-section-area { display: none !important; }
+  .add-chord-panel { display: none !important; }
+  .chord-tile-footer { display: none !important; }
+  .chord-label { display: none !important; }
+  .voicing-nav { display: none !important; }
+  .chord-tile { break-inside: avoid; width: 160px !important; }
+  .chord-grid { justify-content: center; gap: 1rem; }
+  .filter-card { display: none !important; }
+}

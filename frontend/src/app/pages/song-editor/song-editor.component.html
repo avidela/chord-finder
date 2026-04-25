@@ -1,130 +1,148 @@
-<div class="editor-layout">
-  <!-- Left sidebar -->
-  <aside class="sidebar">
-    <div class="card">
-      <h2 class="label">Song Info</h2>
-      <div class="field">
-        <label class="label">Title</label>
-        <input class="input title-input" [ngModel]="title()" (ngModelChange)="title.set($event)" />
-      </div>
-      <div class="field">
-        <label class="label">Key</label>
-        <select class="select" [ngModel]="selectedKey()" (ngModelChange)="loadKey($event)">
-          <option value="C">C Major</option>
-          <option value="G">G Major</option>
-          <option value="D">D Major</option>
-          <option value="A">A Major</option>
-          <option value="E">E Major</option>
-          <option value="F">F Major</option>
-        </select>
-      </div>
-      <div class="field">
-        <label class="label">
-          <input type="checkbox" [ngModel]="isPublic()" (ngModelChange)="isPublic.set($event)" />
-          Make public
-        </label>
-      </div>
-      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:0.5rem" (click)="saveSong()">
-        💾 Save Song
-      </button>
-    </div>
-
-    <div class="card filter-card">
-      <h2 class="label" style="cursor:pointer" (click)="showFilters.update(v => !v)">
-        ▸ Voicing Filters {{ showFilters() ? '▲' : '▼' }}
-      </h2>
-      @if (showFilters()) {
-        <div class="filter-body">
-          <div class="field">
-            <label class="label">Fret range</label>
-            <div class="filter-pair">
-              <input type="number" class="input input-sm" placeholder="Min" min="0" max="24"
-                     [value]="fretMin() ?? ''"
-                     (input)="onFretChange('fretMin', $any($event.target).value)" />
-              <span class="filter-sep">–</span>
-              <input type="number" class="input input-sm" placeholder="Max" min="0" max="24"
-                     [value]="fretMax() ?? ''"
-                     (input)="onFretChange('fretMax', $any($event.target).value)" />
-            </div>
-          </div>
-          <div class="field">
-            <label class="label">Strings</label>
-            <div class="filter-pair">
-              <select class="select select-sm" [ngModel]="minStrings()"
-                      (ngModelChange)="minStrings.set($event)">
-                <option [value]="0">Any</option><option [value]="2">2+</option>
-                <option [value]="3">3+</option><option [value]="4">4+</option>
-                <option [value]="5">5+</option>
-              </select>
-              <span class="filter-sep">to</span>
-              <select class="select select-sm" [ngModel]="maxStrings()"
-                      (ngModelChange)="maxStrings.set($event)">
-                <option [value]="6">Any</option><option [value]="2">2</option>
-                <option [value]="3">3</option><option [value]="4">4</option>
-                <option [value]="5">5</option>
-              </select>
-            </div>
-          </div>
-          <button class="btn btn-ghost btn-xs" (click)="resetFilters()">Reset</button>
+<div class="editor-layout" [class.perform-mode]="viewMode() === 'perform'">
+  <!-- Left sidebar (hidden in perform mode) -->
+  @if (viewMode() === 'edit') {
+    <aside class="sidebar">
+      <div class="card">
+        <h2 class="label">Song Info</h2>
+        <div class="field">
+          <label class="label">Title</label>
+          <input class="input title-input" [ngModel]="title()" (ngModelChange)="title.set($event)" />
         </div>
-      }
-    </div>
+        <div class="field">
+          <label class="label">Key</label>
+          <select class="select" [ngModel]="selectedKey()" (ngModelChange)="loadKey($event)">
+            <option value="C">C Major</option>
+            <option value="G">G Major</option>
+            <option value="D">D Major</option>
+            <option value="A">A Major</option>
+            <option value="E">E Major</option>
+            <option value="F">F Major</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="label">
+            <input type="checkbox" [ngModel]="isPublic()" (ngModelChange)="isPublic.set($event)" />
+            Make public
+          </label>
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:0.5rem" (click)="saveSong()">
+          💾 Save Song
+        </button>
+      </div>
 
-    <app-theory-card [chord]="selectedChord()" />
+      <div class="card filter-card">
+        <h2 class="label" style="cursor:pointer" (click)="showFilters.update(v => !v)">
+          ▸ Voicing Filters {{ showFilters() ? '▲' : '▼' }}
+        </h2>
+        @if (showFilters()) {
+          <div class="filter-body">
+            <div class="field">
+              <label class="label">Fret range</label>
+              <div class="filter-pair">
+                <input type="number" class="input input-sm" placeholder="Min" min="0" max="24"
+                       [value]="fretMin() ?? ''"
+                       (input)="onFretChange('fretMin', $any($event.target).value)" />
+                <span class="filter-sep">–</span>
+                <input type="number" class="input input-sm" placeholder="Max" min="0" max="24"
+                       [value]="fretMax() ?? ''"
+                       (input)="onFretChange('fretMax', $any($event.target).value)" />
+              </div>
+            </div>
+            <div class="field">
+              <label class="label">Strings</label>
+              <div class="filter-pair">
+                <select class="select select-sm" [ngModel]="minStrings()"
+                        (ngModelChange)="minStrings.set($event)">
+                  <option [value]="0">Any</option><option [value]="2">2+</option>
+                  <option [value]="3">3+</option><option [value]="4">4+</option>
+                  <option [value]="5">5+</option>
+                </select>
+                <span class="filter-sep">to</span>
+                <select class="select select-sm" [ngModel]="maxStrings()"
+                        (ngModelChange)="maxStrings.set($event)">
+                  <option [value]="6">Any</option><option [value]="2">2</option>
+                  <option [value]="3">3</option><option [value]="4">4</option>
+                  <option [value]="5">5</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn btn-ghost btn-xs" (click)="resetFilters()">Reset</button>
+          </div>
+        }
+      </div>
 
-    <app-chord-explorer />
-  </aside>
+      <app-theory-card [chord]="selectedChord()" />
+
+      <app-chord-explorer />
+    </aside>
+  }
 
   <!-- Main area: sections -->
   <section class="main-area">
+    <div class="editor-toolbar">
+      <h2 class="song-title">{{ title() }}</h2>
+      <button class="btn btn-ghost btn-sm" (click)="viewMode.set(viewMode() === 'edit' ? 'perform' : 'edit')">
+        {{ viewMode() === 'edit' ? '🎵 Perform' : '✏️ Edit' }}
+      </button>
+    </div>
+
     @for (section of sections(); track section.id) {
       <div class="section-block">
         <div class="section-header">
-          <input class="section-title-input"
-                 [ngModel]="section.name"
-                 (ngModelChange)="updateSectionName(section.id, $event)" />
-          <button class="btn btn-ghost btn-sm" (click)="removeSection(section.id)">Remove</button>
+          <h3 class="section-title">{{ section.name }}</h3>
+          @if (viewMode() === 'edit') {
+            <button class="btn btn-ghost btn-sm" (click)="removeSection(section.id)">Remove</button>
+          }
         </div>
 
         <div class="chord-grid">
           @for (chord of section.chords; track chord.id) {
             @if (chord.type === 'break') {
               <div class="line-break">
-                <button class="btn btn-danger btn-xs" (click)="removeChord(section.id, chord.id)">✕</button>
+                @if (viewMode() === 'edit') {
+                  <button class="btn btn-danger btn-xs" (click)="removeChord(section.id, chord.id)">✕</button>
+                }
               </div>
             } @else if (chord.type === 'character_change') {
               <div class="character-change">
                 <span class="character-badge" [class]="'char-' + chord.character"
-                      (click)="cycleChar(section.id, chord.id, chord.character)"
+                      (click)="viewMode() === 'edit' && cycleChar(section.id, chord.id, chord.character)"
                       title="Click to cycle character">
                   ▸ {{ characterLabel(chord.character || 'intimate') }}
                 </span>
-                <button class="btn btn-danger btn-xs" (click)="removeChord(section.id, chord.id)">✕</button>
+                @if (viewMode() === 'edit') {
+                  <button class="btn btn-danger btn-xs" (click)="removeChord(section.id, chord.id)">✕</button>
+                }
               </div>
             } @else {
               <app-chord-tile
                 [chord]="chord"
                 [isAnchor]="section.chords.indexOf(chord) === 0"
+                [hideControls]="viewMode() === 'perform'"
                 (remove)="removeChord(section.id, chord.id)"
                 (voicingChange)="onVoicingChange(section.id, chord.id, $event)"
                 (theoryClick)="selectChord(section.id, chord.id)" />
             }
           }
 
-          <app-add-chord-panel
-            [key]="selectedKey()"
-            [diatonic]="diatonic()"
-            (add)="addChord(section.id, $event.root, $event.quality)"
-            (addBreak)="addBreak(section.id)"
-            (addCharacterChange)="addCharacterChange(section.id, $event)" />
+          @if (viewMode() === 'edit') {
+            <app-add-chord-panel
+              [key]="selectedKey()"
+              [diatonic]="diatonic()"
+              (add)="addChord(section.id, $event.root, $event.quality)"
+              (addBreak)="addBreak(section.id)"
+              (addCharacterChange)="addCharacterChange(section.id, $event)" />
+          }
         </div>
       </div>
     }
 
-    <div class="add-section-area">
-      <button class="btn btn-primary add-section-btn" (click)="addSection()">
-        + New Song Section
-      </button>
-    </div>
+    @if (viewMode() === 'edit') {
+      <div class="add-section-area">
+        <button class="btn btn-primary add-section-btn" (click)="addSection()">
+          + New Song Section
+        </button>
+      </div>
+    }
   </section>
 </div>
