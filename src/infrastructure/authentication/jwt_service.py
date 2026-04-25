@@ -1,7 +1,7 @@
 """JWT token encoding/decoding and password validation."""
 
-import datetime
 import os
+from datetime import datetime, timedelta, timezone
 
 import jwt
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -43,8 +43,8 @@ def check_password(hashed_password: str, password: str) -> bool:
 def encode_jwt(user_id: int) -> str:
     try:
         payload = {
-            "exp": datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=1),
-            "iat": datetime.datetime.now(datetime.UTC),
+            "exp": datetime.now(timezone.utc) + timedelta(days=1),
+            "iat": datetime.now(timezone.utc),
             "sub": str(user_id),
         }
         return jwt.encode(payload, SECRET_KEY, algorithm="HS256")

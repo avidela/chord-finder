@@ -26,7 +26,7 @@ export class SongEditorComponent implements OnInit {
   sections = this.state.sections;
   diatonic = this.state.diatonic;
   selectedChord = this.state.selectedChord;
-  isPublic = signal(false);
+  isPublic = this.state.isPublic;
 
   ngOnInit(): void { this.state.init(); }
 

@@ -14,6 +14,7 @@ export class SongEditorState {
   readonly title = signal('New Arrangement');
   readonly selectedKey = signal('C');
   readonly sections = signal<SongSection[]>([]);
+  readonly isPublic = signal(false);
   readonly diatonic = signal<DiatonicChord[]>([]);
   readonly progressions = signal<ProgressionTemplate[]>([]);
   readonly selectedChord = signal<SongChord | undefined>(undefined);
@@ -101,11 +102,15 @@ export class SongEditorState {
   }
 
   saveSong(): void {
-    this.api.createSong({ title: this.title(), key: this.selectedKey(), sections: this.sections() })
-      .subscribe({
-        next: () => this.toast.success('✓ Saved!'),
-        error: err => this.toast.error('Error: ' + (err.error?.message || err.message)),
-      });
+    this.api.createSong({
+      title: this.title(),
+      key: this.selectedKey(),
+      sections: this.sections(),
+      is_public: this.isPublic(),
+    } as any).subscribe({
+      next: () => this.toast.success('✓ Saved!'),
+      error: err => this.toast.error('Error: ' + (err.error?.message || err.message)),
+    });
   }
 
   private newChord(r: string, q: string, v: any[], i: number): SongChord {

@@ -1,0 +1,42 @@
+<a class="back" routerLink="/">← Browse</a>
+
+@if (song(); as s) {
+  <h1>{{ s.title }}</h1>
+  <p class="meta">Key of {{ s.key }} · by {{ s.author }}</p>
+
+  @if (auth.isLoggedIn) {
+    <button class="btn btn-primary" (click)="copySong()" [disabled]="copied()">
+      {{ copied() ? '✓ Copied!' : 'Copy to My Songbook' }}
+    </button>
+  } @else {
+    <a class="btn btn-outline" routerLink="/login">Sign in to save</a>
+  }
+
+  <div class="progression">
+    @for (section of s.progression; track section.id) {
+      <div class="section-block">
+        <h3>{{ section.name }}</h3>
+        <div class="chord-row">
+          @for (ch of section.chords; track ch.id) {
+            @if (ch.type === 'break') {
+              <span class="brk"></span>
+            } @else if (ch.type === 'character_change') {
+              <span class="char-badge">{{ ch.character }}</span>
+            } @else {
+              <div class="chord-card">
+                <strong>{{ ch.root }} {{ ch.quality }}</strong>
+                <app-tab-renderer
+                  [frets]="ch.voicings?.[ch.selIdx]?.frets || []"
+                  [fingers]="ch.voicings?.[ch.selIdx]?.fingers"
+                  [compact]="true" />
+                <small>{{ ch.voicings?.[ch.selIdx]?.name }}</small>
+              </div>
+            }
+          }
+        </div>
+      </div>
+    }
+  </div>
+} @else {
+  <p>Loading…</p>
+}

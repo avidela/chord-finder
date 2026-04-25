@@ -1,0 +1,13 @@
+<h1>Browse Public Songs</h1>
+<p class="subtitle">Chord arrangements shared by the community</p>
+
+<div class="song-list">
+  @for (s of songs(); track s.id) {
+    <a class="song-card" [routerLink]="['/song', s.id]">
+      <strong>{{ s.title }}</strong>
+      <span class="meta">Key of {{ s.key }}</span>
+    </a>
+  } @empty {
+    <p class="empty">No public songs yet. Be the first to publish one!</p>
+  }
+</div>

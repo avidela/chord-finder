@@ -1,0 +1,22 @@
+<header class="app-header">
+  <div class="header-left">
+    <a routerLink="/" class="logo-link">
+      <h1 class="logo">🎸 Chord Finder</h1>
+    </a>
+    <span class="tagline">Electric Guitar Arranger</span>
+  </div>
+  <nav class="header-nav">
+    <a routerLink="/" class="btn btn-ghost" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">Browse</a>
+    <a routerLink="/editor" class="btn btn-ghost" routerLinkActive="active">Editor</a>
+    <a routerLink="/library" class="btn btn-ghost" routerLinkActive="active">Library</a>
+    @if (auth.isLoggedIn) {
+      <span class="user-badge">{{ (auth.auth$ | async)?.username }}</span>
+      <button class="btn btn-ghost" (click)="auth.logout()">Logout</button>
+    } @else {
+      <a routerLink="/login" class="btn btn-outline">Login</a>
+    }
+    <button class="btn btn-ghost theme-btn" (click)="theme.toggle()">
+      {{ theme.theme() === 'dark' ? '☀️' : '🌙' }}
+    </button>
+  </nav>
+</header>

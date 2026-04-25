@@ -44,6 +44,7 @@ Browser → Nginx (:3000) → /api/* → Flask (:5000) → PostgreSQL
 - **Angular is zoneless** — do NOT add `provideZoneChangeDetection`, `NgZone`, or `zone.js`
 - **Standalone components only** — no NgModules
 - **Signals over RxJS** where possible (state = `signal`, streams = `Observable`)
+- **Always use separate files** — never inline templates or styles. Every component has `.ts`, `.html`, `.scss`
 - **Lazy routes** — each page is `loadComponent` in `app.routes.ts`
 - **`inject()` in constructors/property initializers** — never at module level
 - **SCSS** for component styles

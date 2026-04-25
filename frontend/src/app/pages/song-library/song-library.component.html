@@ -1,18 +1,82 @@
 <div class="library-page">
-  <h2>Saved Arrangements</h2>
-  @if (songs().length === 0) {
-    <p class="empty">No songs saved yet.</p>
-  } @else {
-    <div class="song-list">
-      @for (s of songs(); track s.id) {
-        <div class="song-row card">
-          <div class="song-info" (click)="loadSong(s.id!)">
-            <strong>{{ s.title }}</strong>
-            <span class="meta">Key of {{ s.key }}</span>
+  <div class="tabs">
+    <button class="tab" [class.active]="tab() === 'songs'" (click)="tab.set('songs')">My Songs</button>
+    <button class="tab" [class.active]="tab() === 'setlists'" (click)="tab.set('setlists')">Setlists</button>
+  </div>
+
+  @if (tab() === 'songs') {
+    <h2>Saved Arrangements</h2>
+
+    @if (songs().length === 0) {
+      <p class="empty">No songs saved yet. <a routerLink="/editor">Create one</a></p>
+    } @else {
+      <div class="song-list">
+        @for (s of songs(); track s.id) {
+          <div class="song-row card">
+            <div class="song-info" (click)="loadSong(s.id!)">
+              <strong>{{ s.title }}</strong>
+              <span class="meta">Key of {{ s.key }}</span>
+            </div>
+            <div class="song-actions">
+              <select class="select btn-sm" (change)="addToSongbook(+$any($event.target).value, s.id!)" style="font-size:0.625rem;width:auto">
+                <option value="">+ Setlist</option>
+                @for (sb of songbooks(); track sb.id) {
+                  <option value="{{ sb.id }}">{{ sb.name }}</option>
+                }
+              </select>
+              <button class="btn btn-danger btn-sm" (click)="deleteSong(s.id!)">🗑</button>
+            </div>
           </div>
-          <button class="btn btn-danger btn-sm" (click)="deleteSong(s.id!)">🗑</button>
+        }
+      </div>
+    }
+  }
+
+  @if (tab() === 'setlists') {
+    @if (selectedSongbook(); as sb) {
+      <div class="songbook-detail">
+        <button class="btn btn-ghost btn-sm" (click)="backToSetlists()">← Back</button>
+        <h2>{{ sb.name }}</h2>
+        <button class="btn btn-danger btn-sm" (click)="deleteSongbook(sb.id)">Delete Setlist</button>
+
+        @if (sb.songs.length === 0) {
+          <p class="empty">No songs in this setlist.</p>
+        } @else {
+          <div class="song-list">
+            @for (s of sb.songs; track s.id) {
+              <div class="song-row card">
+                <div class="song-info" (click)="loadSong(s.id)">
+                  <strong>{{ s.title }}</strong>
+                  <span class="meta">Key of {{ s.key }}</span>
+                </div>
+                <button class="btn btn-danger btn-sm" (click)="removeFromSongbook(sb.id, s.id)">✕</button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    } @else {
+      <h2>Setlists</h2>
+
+      <div class="create-book">
+        <input class="input" [(ngModel)]="newBookName" placeholder="Setlist name…" />
+        <button class="btn btn-primary btn-sm" (click)="createSongbook()">Create</button>
+      </div>
+
+      @if (songbooks().length === 0) {
+        <p class="empty">No setlists yet.</p>
+      } @else {
+        <div class="song-list">
+          @for (sb of songbooks(); track sb.id) {
+            <div class="song-row card" (click)="viewSongbook(sb.id)">
+              <div class="song-info">
+                <strong>{{ sb.name }}</strong>
+                <span class="meta">{{ sb.song_count }} songs</span>
+              </div>
+            </div>
+          }
         </div>
       }
-    </div>
+    }
   }
 </div>

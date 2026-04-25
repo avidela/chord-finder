@@ -54,7 +54,7 @@ class Song(db.Model):
     user: Mapped["User"] = relationship(back_populates="songs")
     is_public: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), default=lambda: datetime.now(timezone.UTC)
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
     )
     initial_voicing_id: Mapped[int | None] = mapped_column(
         ForeignKey("chord_voicings.id"), nullable=True

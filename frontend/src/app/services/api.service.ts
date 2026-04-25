@@ -82,4 +82,30 @@ export class ApiService {
   deleteSong(id: number): Observable<any> {
     return this.http.delete<any>(`${BASE}/songs/${id}`);
   }
+
+  // ── Songbooks ────────────────────────────────────────
+
+  listSongbooks(): Observable<{ songbooks: { id: number; name: string; song_count: number }[] }> {
+    return this.http.get<any>(`${BASE}/songbooks`);
+  }
+
+  createSongbook(name: string): Observable<{ songbook_id: number }> {
+    return this.http.post<any>(`${BASE}/songbooks`, { name });
+  }
+
+  getSongbook(id: number): Observable<{ id: number; name: string; songs: { id: number; title: string; key: string }[] }> {
+    return this.http.get<any>(`${BASE}/songbooks/${id}`);
+  }
+
+  deleteSongbook(id: number): Observable<any> {
+    return this.http.delete<any>(`${BASE}/songbooks/${id}`);
+  }
+
+  addSongToSongbook(songbookId: number, songId: number): Observable<any> {
+    return this.http.post<any>(`${BASE}/songbooks/${songbookId}/songs`, { song_id: songId });
+  }
+
+  removeSongFromSongbook(songbookId: number, songId: number): Observable<any> {
+    return this.http.delete<any>(`${BASE}/songbooks/${songbookId}/songs/${songId}`);
+  }
 }
