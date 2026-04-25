@@ -50,7 +50,17 @@ export class LoginComponent {
       : this.auth.login(this.username(), this.password());
 
     req.subscribe({
-      next: () => this.router.navigate(['/editor']),
+      next: () => {
+        if (this.isRegister()) {
+          // Auto-login after registration
+          this.auth.login(this.username(), this.password()).subscribe({
+            next: () => this.router.navigate(['/editor']),
+            error: () => this.router.navigate(['/login']),
+          });
+        } else {
+          this.router.navigate(['/editor']);
+        }
+      },
       error: err => {
         const msg = err.error?.message || 'Error';
         if (this.isRegister()) this.errorMsg.set(msg);
