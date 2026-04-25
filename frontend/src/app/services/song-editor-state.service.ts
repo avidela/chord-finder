@@ -1,4 +1,4 @@
-import { Injectable, inject, signal, computed } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { ApiService } from './api.service';
 import { ToastService } from './toast.service';
 import { VoiceLeadingService } from './voice-leading.service';
@@ -34,7 +34,6 @@ export class SongEditorState {
     return chord.voicings.filter(v => {
       const frets: number[] = v.frets.map(n => (typeof n === 'string' ? -1 : n));
       const stringCount = v.frets.filter(n => typeof n === 'number' && n >= 0).length;
-      // All fretted notes must be within the range
       const fretted = frets.filter(n => n > 0);
       if (fMin !== null && fretted.length > 0 && Math.min(...fretted) < fMin) return false;
       if (fMax !== null && fretted.length > 0 && Math.max(...fretted) > fMax) return false;
@@ -86,26 +85,40 @@ export class SongEditorState {
     if (q === 'minor') return root + 'm';
     if (q === 'diminished') return root + 'dim';
     if (q === 'augmented') return root + 'aug';
-    // Pass through (e.g. already "m7", "7", "maj7", "sus2", etc.)
     return root + q;
   }
 
   addChord(sectionId: string, root: string, quality: string): void {
     const chordName = this.chordName(root, quality);
     this.api.getChord(chordName).subscribe({
-      next: data => this.sections.update(s => s.map(sec => {
-        if (sec.id !== sectionId) return sec;
-        const char = this.blockCharacter(sec.chords);
-        let idx = this.vl.pickBestVoicing(sec.chords, data.voicings, char);
-        // Ensure the selected voicing passes the current filter
+      next: async data => {
+        const allSections = this.sections();
+        const secIdx = allSections.findIndex(s => s.id === sectionId);
+        if (secIdx < 0) return;
+
+        const sec = allSections[secIdx];
+        const character = this.blockCharacter(sec.chords);
+
+        // Context: current section chords + preceding section's last chord
+        const allChords = this.allChordsInOrder(allSections, sectionId);
+        const allChordArrays = allSections.map(s => s.chords);
+        const idx = await this.vl.pickBestVoicing(
+          sec.chords, data.voicings, character, allChordArrays,
+        );
+
+        // Ensure selected passes filter
+        let finalIdx = idx;
         const proxy = { voicings: data.voicings } as SongChord;
         const filtered = this.filteredVoicingsForChord(proxy);
         if (filtered.length > 0 && !filtered.includes(data.voicings[idx])) {
-          idx = data.voicings.indexOf(filtered[0]);
+          finalIdx = data.voicings.indexOf(filtered[0]);
         }
-        const c = this.newChord(root, quality, data.voicings, idx);
-        return { ...sec, chords: [...sec.chords, c] };
-      })),
+
+        const c = this.newChord(root, quality, data.voicings, finalIdx);
+        this.sections.update(s => s.map(sec2 =>
+          sec2.id === sectionId ? { ...sec2, chords: [...sec2.chords, c] } : sec2,
+        ));
+      },
       error: err => this.toast.error(`Chord ${chordName} not found: ${err.error?.error || err.message}`),
     });
   }
@@ -132,7 +145,7 @@ export class SongEditorState {
       if (sec.id !== sectionId) return sec;
       const idx = sec.chords.findIndex(c => c.id === chordId);
       const chords = sec.chords.filter(c => c.id !== chordId);
-      this.vl.recalcVoiceLeading(chords, idx);
+      this.recalcAfter(chords, idx);
       return { ...sec, chords };
     }));
   }
@@ -141,9 +154,23 @@ export class SongEditorState {
     this.sections.update(s => s.map(sec => {
       if (sec.id !== sectionId) return sec;
       const chords = sec.chords.map(c => c.id === chordId ? { ...c, selIdx } : c);
-      this.vl.recalcVoiceLeading(chords, sec.chords.findIndex(c => c.id === chordId) + 1);
+      this.recalcAfter(chords, sec.chords.findIndex(c => c.id === chordId) + 1);
       return { ...sec, chords };
     }));
+  }
+
+  /** Async recalc after a voicing change or removal. */
+  private async recalcAfter(chords: SongChord[], fromIdx: number): Promise<void> {
+    if (fromIdx >= chords.length) return;
+    const newIndices = await this.vl.recalcVoiceLeading(chords, fromIdx);
+    if (newIndices.length === 0) return;
+    // Apply new indices to in-memory chords array (mutates in place)
+    for (let i = 0; i < newIndices.length; i++) {
+      const ci = fromIdx + i;
+      if (ci < chords.length && chords[ci].type !== 'break' && chords[ci].type !== 'character_change') {
+        chords[ci].selIdx = newIndices[i];
+      }
+    }
   }
 
   selectChord(sid: string, cid: string): void {
@@ -174,12 +201,21 @@ export class SongEditorState {
     return { id: crypto.randomUUID(), root: '', quality: '', voicings: [], selIdx: 0, type: 'character_change', character };
   }
 
-  /** Get character for the current block. */
   private blockCharacter(chords: SongChord[]): BlockCharacter {
     for (let i = chords.length - 1; i >= 0; i--) {
       const c = chords[i];
       if (c.type === 'character_change' && c.character) return c.character;
     }
     return 'intimate';
+  }
+
+  /** All chords across all sections in order, flattened. */
+  private allChordsInOrder(sections: SongSection[], currentId: string): SongChord[] {
+    const all: SongChord[] = [];
+    for (const sec of sections) {
+      all.push(...sec.chords);
+      if (sec.id === currentId) break;
+    }
+    return all;
   }
 }

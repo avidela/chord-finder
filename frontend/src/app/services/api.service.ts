@@ -108,4 +108,14 @@ export class ApiService {
   removeSongFromSongbook(songbookId: number, songId: number): Observable<any> {
     return this.http.delete<any>(`${BASE}/songbooks/${songbookId}/songs/${songId}`);
   }
+
+  /** Voice leading: pick best voicing. */
+  pickVoicing(body: any): Observable<{ best_index: number }> {
+    return this.http.post<any>(`${BASE}/voice-leading/pick`, body);
+  }
+
+  /** Voice leading: recalc progression. */
+  recalcVoiceLeading(body: any): Observable<{ indices: number[] }> {
+    return this.http.post<any>(`${BASE}/voice-leading/recalc`, body);
+  }
 }
