@@ -7,13 +7,20 @@
   <select class="select voicing-select"
           [ngModel]="chord.selIdx"
           (ngModelChange)="voicingChange.emit($event); $event.stopPropagation()">
-    @for (v of chord.voicings; track i; let i = $index) {
-      <option [value]="i">{{ v.name }} @if (v.insights?.bass_function && v.insights?.bass_function !== 'root') { · {{ v.insights?.bass_function }} }</option>
+    @for (v of chord.voicings; track v.id; let i = $index) {
+      <option [value]="i">{{ v.name }}@if (v.insights?.bass_function && v.insights?.bass_function !== 'root') { · {{ v.insights?.bass_function }} }</option>
     }
   </select>
   <app-tab-renderer [frets]="chord.voicings[chord.selIdx]?.frets || []" [fingers]="chord.voicings[chord.selIdx]?.fingers" />
-  <div class="chord-label">{{ isAnchor ? 'Section Anchor' : 'Register Locked' }}</div>
-  @if (selected?.insights?.bass_function; as fn) {
-    <div class="insights-row">{{ selected?.insights?.bass_note }} in bass · {{ fn }}</div>
+
+  @if (chord.voicings[chord.selIdx]?.insights; as ins) {
+    <div class="insights-row">
+      {{ ins.notes_played?.join(', ') }}
+      @if (ins.bass_function && ins.bass_function !== 'root') {
+        · {{ ins.bass_note }} in {{ ins.bass_function }}
+      }
+    </div>
   }
+
+  <div class="chord-label">{{ isAnchor ? 'Section Anchor' : 'Register Locked' }}</div>
 </div>
