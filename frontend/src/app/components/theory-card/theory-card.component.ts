@@ -37,6 +37,11 @@ export class TheoryCardComponent {
       lines.push(`<br><strong>Bass:</strong> ${ins.bass_note} · ${fn}`);
     }
 
+    // CAGED shape
+    if (ins?.caged) {
+      lines.push(`<br><strong>CAGED:</strong> ${ins.caged} shape`);
+    }
+
     // String count
     if (ins?.string_count) {
       lines.push(`<br><strong>Strings:</strong> ${ins.string_count}/${ins.mute_pattern?.length || 6}`);

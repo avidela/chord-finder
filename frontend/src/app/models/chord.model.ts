@@ -5,6 +5,7 @@ export interface VoicingInsights {
   bass_interval: string | null;
   string_count: number;
   mute_pattern: string;
+  caged: string | null;
 }
 
 export interface ChordVoicing {

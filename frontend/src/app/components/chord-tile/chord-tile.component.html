@@ -4,23 +4,52 @@
     <button class="btn btn-ghost btn-xs"
             (click)="remove.emit(); $event.stopPropagation()">✕</button>
   </div>
-  <select class="select voicing-select"
-          [ngModel]="chord.selIdx"
-          (ngModelChange)="voicingChange.emit($event); $event.stopPropagation()">
-    @for (v of chord.voicings; track v.id; let i = $index) {
-      <option [value]="i">{{ v.name }}@if (v.insights?.bass_function && v.insights?.bass_function !== 'root') { · {{ v.insights?.bass_function }} }</option>
-    }
-  </select>
-  <app-tab-renderer [frets]="chord.voicings[chord.selIdx]?.frets || []" [fingers]="chord.voicings[chord.selIdx]?.fingers" />
 
-  @if (chord.voicings[chord.selIdx]?.insights; as ins) {
+  @let filtered = state.filteredVoicingsForChord(chord);
+  @let displayV = filtered.includes(chord.voicings[chord.selIdx]) ? chord.voicings[chord.selIdx] : filtered.length > 0 ? filtered[0] : chord.voicings[chord.selIdx];
+
+  <div class="voicing-nav">
+    <button class="btn btn-ghost btn-xs nav-btn" (click)="prevVoicing(filtered); $event.stopPropagation()"
+            [disabled]="filtered.length < 2">◀</button>
+    <div class="voicing-info-wrap">
+      <div class="voicing-info" (click)="showVoicingDropdown.set(!showVoicingDropdown()); $event.stopPropagation()">
+        <span class="voicing-name">{{ displayV?.name || '—' }}</span>
+        @if (displayV?.insights?.caged) {
+          <span class="caged-badge">{{ displayV?.insights?.caged }}</span>
+        }
+        <span class="voicing-pos">{{ filtered.indexOf(displayV) + 1 }}/{{ filtered.length }}</span>
+      </div>
+
+      @if (showVoicingDropdown()) {
+        <div class="voicing-dropdown" (click)="$event.stopPropagation()">
+          @for (v of filtered; track v.id) {
+            <button class="voicing-option" [class.active]="v === displayV"
+                    (click)="jumpToVoicing(chord.voicings.indexOf(v)); showVoicingDropdown.set(false)">
+              {{ v.name }}
+            </button>
+          }
+        </div>
+      }
+    </div>
+    <button class="btn btn-ghost btn-xs nav-btn" (click)="nextVoicing(filtered); $event.stopPropagation()"
+            [disabled]="filtered.length < 2">▶</button>
+  </div>
+
+  <app-tab-renderer [frets]="displayV?.frets || []" [fingers]="displayV?.fingers" />
+
+  @if (displayV?.insights; as ins) {
     <div class="insights-row">
-      {{ ins.notes_played?.join(', ') }}
+      @if (ins.caged) { <span class="caged-inline">{{ ins.caged }}-shape</span> · }
+      {{ ins.notes_played.join(', ') }}
       @if (ins.bass_function && ins.bass_function !== 'root') {
         · {{ ins.bass_note }} in {{ ins.bass_function }}
       }
     </div>
   }
+
+  <div class="chord-tile-footer">
+    <span class="voicing-count">{{ filtered.length }}/{{ chord.voicings.length }} voicings</span>
+  </div>
 
   <div class="chord-label">{{ isAnchor ? 'Section Anchor' : 'Register Locked' }}</div>
 </div>

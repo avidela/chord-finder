@@ -29,6 +29,47 @@
       </button>
     </div>
 
+    <div class="card filter-card">
+      <h2 class="label" style="cursor:pointer" (click)="showFilters.update(v => !v)">
+        ▸ Voicing Filters {{ showFilters() ? '▲' : '▼' }}
+      </h2>
+      @if (showFilters()) {
+        <div class="filter-body">
+          <div class="field">
+            <label class="label">Fret range</label>
+            <div class="filter-pair">
+              <input type="number" class="input input-sm" placeholder="Min" min="0" max="24"
+                     [value]="fretMin() ?? ''"
+                     (input)="onFretChange('fretMin', $any($event.target).value)" />
+              <span class="filter-sep">–</span>
+              <input type="number" class="input input-sm" placeholder="Max" min="0" max="24"
+                     [value]="fretMax() ?? ''"
+                     (input)="onFretChange('fretMax', $any($event.target).value)" />
+            </div>
+          </div>
+          <div class="field">
+            <label class="label">Strings</label>
+            <div class="filter-pair">
+              <select class="select select-sm" [ngModel]="minStrings()"
+                      (ngModelChange)="minStrings.set($event)">
+                <option [value]="0">Any</option><option [value]="2">2+</option>
+                <option [value]="3">3+</option><option [value]="4">4+</option>
+                <option [value]="5">5+</option>
+              </select>
+              <span class="filter-sep">to</span>
+              <select class="select select-sm" [ngModel]="maxStrings()"
+                      (ngModelChange)="maxStrings.set($event)">
+                <option [value]="6">Any</option><option [value]="2">2</option>
+                <option [value]="3">3</option><option [value]="4">4</option>
+                <option [value]="5">5</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-ghost btn-xs" (click)="resetFilters()">Reset</button>
+        </div>
+      }
+    </div>
+
     <app-theory-card [chord]="selectedChord()" />
 
     <app-chord-explorer />

@@ -28,6 +28,14 @@ export class SongEditorComponent implements OnInit {
   selectedChord = this.state.selectedChord;
   isPublic = this.state.isPublic;
 
+  // Filter state (exposed from state)
+  showFilters = this.state.showFilters;
+  fretMin = this.state.fretMin;
+  fretMax = this.state.fretMax;
+  minStrings = this.state.minStrings;
+  maxStrings = this.state.maxStrings;
+  resetFilters = () => this.state.resetFilters();
+
   ngOnInit(): void { this.state.init(); }
 
   loadKey = (key: string) => this.state.loadKey(key);
@@ -42,6 +50,12 @@ export class SongEditorComponent implements OnInit {
   onVoicingChange = (sectionId: string, chordId: string, idx: number) => this.state.onVoicingChange(sectionId, chordId, idx);
   selectChord = (sectionId: string, chordId: string) => this.state.selectChord(sectionId, chordId);
   saveSong = () => this.state.saveSong();
+
+  onFretChange(key: 'fretMin' | 'fretMax', value: string): void {
+    const num = value === '' ? null : parseInt(value, 10);
+    if (num !== null && (isNaN(num) || num < 0)) return;
+    (this.state[key] as any).set(num);
+  }
 
   characterLabel(char: BlockCharacter): string {
     return { intimate: 'Intimate', building: 'Building', open: 'Open' }[char] || char;

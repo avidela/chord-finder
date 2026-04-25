@@ -20,9 +20,16 @@ export class ChordExplorerComponent {
   frets = signal<(number | string)[] | null>(null);
   fingers = signal<(number | string)[] | null>(null);
 
+  private chordName(root: string, quality: string): string {
+    const q = quality.toLowerCase();
+    if (q === 'major' || q === '') return root;
+    if (q === 'minor') return root + 'm';
+    if (q === 'diminished') return root + 'dim';
+    return root + q;
+  }
+
   lookup(): void {
-    const q = this.quality === 'major' ? '' : this.quality;
-    this.api.getChord(`${this.root}${q}`).subscribe({
+    this.api.getChord(this.chordName(this.root, this.quality)).subscribe({
       next: data => {
         this.frets.set(data.voicings[0]?.frets || []);
         this.fingers.set(data.voicings[0]?.fingers || null);

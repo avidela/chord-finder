@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject, signal, computed } from '@angular/core';
 import { ApiService } from './api.service';
 import { ToastService } from './toast.service';
 import { VoiceLeadingService } from './voice-leading.service';
@@ -18,6 +18,38 @@ export class SongEditorState {
   readonly diatonic = signal<DiatonicChord[]>([]);
   readonly progressions = signal<ProgressionTemplate[]>([]);
   readonly selectedChord = signal<SongChord | undefined>(undefined);
+
+  // Global voicing filters
+  readonly showFilters = signal(false);
+  readonly fretMin = signal<number | null>(null);
+  readonly fretMax = signal<number | null>(null);
+  readonly minStrings = signal<number>(3);
+  readonly maxStrings = signal<number>(4);
+
+  filteredVoicingsForChord(chord: SongChord) {
+    const fMin = this.fretMin();
+    const fMax = this.fretMax();
+    const minStr = this.minStrings();
+    const maxStr = this.maxStrings();
+    return chord.voicings.filter(v => {
+      const frets: number[] = v.frets.map(n => (typeof n === 'string' ? -1 : n));
+      const stringCount = v.frets.filter(n => typeof n === 'number' && n >= 0).length;
+      // All fretted notes must be within the range
+      const fretted = frets.filter(n => n > 0);
+      if (fMin !== null && fretted.length > 0 && Math.min(...fretted) < fMin) return false;
+      if (fMax !== null && fretted.length > 0 && Math.max(...fretted) > fMax) return false;
+      if (stringCount < minStr) return false;
+      if (stringCount > maxStr) return false;
+      return true;
+    });
+  }
+
+  resetFilters(): void {
+    this.fretMin.set(null);
+    this.fretMax.set(null);
+    this.minStrings.set(0);
+    this.maxStrings.set(6);
+  }
 
   init(): void {
     this.sections.set([this.emptySection('Verse 1')]);
@@ -47,16 +79,34 @@ export class SongEditorState {
   removeSection(id: string): void { this.sections.update(s => s.filter(sec => sec.id !== id)); }
   updateSectionName(id: string, name: string): void { this.sections.update(s => s.map(sec => sec.id === id ? { ...sec, name } : sec)); }
 
+  /** Map friendly quality names to standard chord suffixes. */
+  private chordName(root: string, quality: string): string {
+    const q = quality.toLowerCase();
+    if (q === 'major' || q === '') return root;
+    if (q === 'minor') return root + 'm';
+    if (q === 'diminished') return root + 'dim';
+    if (q === 'augmented') return root + 'aug';
+    // Pass through (e.g. already "m7", "7", "maj7", "sus2", etc.)
+    return root + q;
+  }
+
   addChord(sectionId: string, root: string, quality: string): void {
-    const q = quality === 'major' ? '' : quality;
-    this.api.getChord(`${root}${q}`).subscribe({
+    const chordName = this.chordName(root, quality);
+    this.api.getChord(chordName).subscribe({
       next: data => this.sections.update(s => s.map(sec => {
         if (sec.id !== sectionId) return sec;
         const char = this.blockCharacter(sec.chords);
-        const c = this.newChord(root, quality, data.voicings, this.vl.pickBestVoicing(sec.chords, data.voicings, char));
+        let idx = this.vl.pickBestVoicing(sec.chords, data.voicings, char);
+        // Ensure the selected voicing passes the current filter
+        const proxy = { voicings: data.voicings } as SongChord;
+        const filtered = this.filteredVoicingsForChord(proxy);
+        if (filtered.length > 0 && !filtered.includes(data.voicings[idx])) {
+          idx = data.voicings.indexOf(filtered[0]);
+        }
+        const c = this.newChord(root, quality, data.voicings, idx);
         return { ...sec, chords: [...sec.chords, c] };
       })),
-      error: err => this.toast.error(`Chord ${root}${q} not found: ${err.error?.error || err.message}`),
+      error: err => this.toast.error(`Chord ${chordName} not found: ${err.error?.error || err.message}`),
     });
   }
 
