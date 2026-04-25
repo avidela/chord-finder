@@ -20,7 +20,25 @@ h2 {
 .toggle {
   text-align: center;
   font-size: 0.75rem;
-  color: var(--primary);
-  cursor: pointer;
   margin-top: 1rem;
+}
+
+.toggle a { color: var(--primary); text-decoration: none; cursor: pointer; }
+.toggle a:hover { text-decoration: underline; }
+
+.password-rules {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  font-size: 0.75rem;
+}
+
+.rule { color: var(--text-muted); }
+.rule.done { color: #15803d; }
+
+.error-msg {
+  font-size: 0.75rem;
+  color: #dc2626;
+  margin-bottom: 0.75rem;
 }

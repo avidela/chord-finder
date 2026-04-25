@@ -1,4 +1,4 @@
-import { Component, inject, OnInit } from '@angular/core';
+import { Component, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ThemeService } from '../../services/theme.service';
@@ -26,6 +26,7 @@ export class SongEditorComponent implements OnInit {
   sections = this.state.sections;
   diatonic = this.state.diatonic;
   selectedChord = this.state.selectedChord;
+  isPublic = signal(false);
 
   ngOnInit(): void { this.state.init(); }
 

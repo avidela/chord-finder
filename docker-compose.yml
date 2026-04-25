@@ -39,7 +39,7 @@ services:
       POSTGRES_PASSWORD: password
       POSTGRES_HOST: postgres
       POSTGRES_DB: chord_finder
-      SECRET_KEY: "change-this-in-production"
+      SECRET_KEY: "UFDD3xyakvm3FFcDPMnJoDQkQo5EbRGn_iPKZnfLOU6We2h9Mbku-We5uYw0jPgv"
       DEFAULT_USER: admin
       DEFAULT_PASS: chordfinder
     ports:

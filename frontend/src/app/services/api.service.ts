@@ -34,13 +34,31 @@ export class ApiService {
     });
   }
 
+  // ── Public songs ──────────────────────────────────────
+
+  getPublicSongs(): Observable<{ songs: { id: number; title: string; key: string }[] }> {
+    return this.http.get<any>(`${BASE}/songs/public`);
+  }
+
+  getPublicSong(id: number): Observable<any> {
+    return this.http.get<any>(`${BASE}/songs/public/${id}`);
+  }
+
+  copySong(id: number): Observable<any> {
+    return this.http.post<any>(`${BASE}/songs/${id}/copy`, {});
+  }
+
+  // ── Auth-guarded CRUD ─────────────────────────────────
+
   createSong(song: LocalSong): Observable<{ song_id: number }> {
-    return this.http.post<{ song_id: number }>(`${BASE}/songs`, {
+    const body: any = {
       title: song.title,
       key: song.key,
       progression: song.sections,
       initial_voicing_id: song.initial_voicing_id,
-    });
+    };
+    if ('is_public' in song) body.is_public = (song as any).is_public;
+    return this.http.post<{ song_id: number }>(`${BASE}/songs`, body);
   }
 
   listSongs(): Observable<{ songs: SongSummary[] }> {
@@ -51,12 +69,14 @@ export class ApiService {
     return this.http.get<any>(`${BASE}/songs/${id}`);
   }
 
-  updateSong(id: number, song: LocalSong): Observable<any> {
-    return this.http.put<any>(`${BASE}/songs/${id}`, {
+  updateSong(id: number, song: LocalSong & { is_public?: boolean }): Observable<any> {
+    const body: any = {
       title: song.title,
       key: song.key,
       progression: song.sections,
-    });
+    };
+    if ('is_public' in song) body.is_public = song.is_public;
+    return this.http.put<any>(`${BASE}/songs/${id}`, body);
   }
 
   deleteSong(id: number): Observable<any> {

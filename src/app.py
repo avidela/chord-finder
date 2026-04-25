@@ -7,6 +7,7 @@ from flask_migrate import Migrate
 from api.auth import auth as auth_blueprint
 from api.chords import chords as chords_blueprint
 from api.keys import keys as keys_blueprint
+from api.songbooks import songbooks as songbooks_blueprint
 from api.songs import songs as songs_blueprint
 from api.voice_leading import voice_leading as voice_leading_blueprint
 from cli.seed_db import seed_db_command
@@ -40,6 +41,7 @@ def create_app() -> Flask:
     app.register_blueprint(keys_blueprint)
     app.register_blueprint(voice_leading_blueprint)
     app.register_blueprint(songs_blueprint)
+    app.register_blueprint(songbooks_blueprint)
     app.register_blueprint(auth_blueprint)
 
     return app

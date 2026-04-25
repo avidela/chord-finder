@@ -1,19 +1,43 @@
 <div class="login-page">
   <div class="card login-card">
-    <h2>{{ isRegister ? 'Register' : 'Login' }}</h2>
+    <h2>{{ isRegister() ? 'Create Account' : 'Login' }}</h2>
+
     <div class="field">
       <label class="label">Username</label>
-      <input class="input" [(ngModel)]="username" />
+      <input class="input" [ngModel]="username()" (ngModelChange)="username.set($event)" />
     </div>
+
     <div class="field">
       <label class="label">Password</label>
-      <input class="input" type="password" [(ngModel)]="password" />
+      <input class="input" type="password"
+             [ngModel]="password()" (ngModelChange)="password.set($event); errorMsg.set('')" />
     </div>
-    <button class="btn btn-primary" style="width:100%;justify-content:center" (click)="submit()">
-      {{ isRegister ? 'Register' : 'Login' }}
+
+    @if (isRegister()) {
+      <div class="password-rules">
+        @for (rule of passwordChecks(); track rule.label) {
+          <span class="rule" [class.done]="rule.pass">
+            {{ rule.pass ? '✓' : '·' }} {{ rule.label }}
+          </span>
+        }
+      </div>
+    }
+
+    @if (errorMsg()) {
+      <p class="error-msg">{{ errorMsg() }}</p>
+    }
+
+    <button class="btn btn-primary" style="width:100%;justify-content:center"
+            (click)="submit()" [disabled]="isRegister() && !allPass()">
+      {{ isRegister() ? 'Create Account' : 'Login' }}
     </button>
-    <p class="toggle" (click)="isRegister = !isRegister">
-      {{ isRegister ? 'Have an account? Login' : 'New? Register' }}
+
+    <p class="toggle">
+      @if (isRegister()) {
+        <a routerLink="/login">Have an account? Login</a>
+      } @else {
+        <a routerLink="/register">New? Create Account</a>
+      }
     </p>
   </div>
 </div>

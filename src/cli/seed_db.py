@@ -10,7 +10,7 @@ import click
 from flask import current_app
 from flask.cli import with_appcontext
 
-from domain.songs.models import Song, User
+from domain.songs.models import Song, Songbook, User, songbook_songs
 from domain.voicings.models import ChordVoicing
 from infrastructure.authentication.jwt_service import hash_password
 from infrastructure.persistence.base import db
@@ -25,6 +25,8 @@ def seed_db_command() -> None:
     container: Container = current_app.container
     seeder = container.voicing_seeder()
 
+    db.session.query(songbook_songs).delete()
+    db.session.query(Songbook).delete()
     db.session.query(Song).delete()
     db.session.query(User).delete()
     db.session.query(ChordVoicing).delete()

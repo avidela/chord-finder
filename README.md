@@ -1,6 +1,7 @@
 # Chord Finder — Electric Guitar Arranger
 
-Finds guitar chord voicings and builds voice-led progressions.
+Finds guitar chord voicings, builds voice-led progressions with section character arcs,
+and manages songbooks. See [VISION.md](VISION.md) for the full product philosophy.
 
 ## Stack
 
@@ -13,48 +14,56 @@ Finds guitar chord voicings and builds voice-led progressions.
 ## Quick start
 
 ```bash
-docker compose up --build               # production (minified)
-BUILD_CONFIG=development docker compose up --build  # dev (source maps)
+docker compose up --build
 ```
 
 - App: `http://localhost:3000`
 - API: `http://localhost:5000`
 - DB admin: `http://localhost:8080` (Adminer)
-- Login: `admin` / `chordfinder` (set via `DEFAULT_USER` / `DEFAULT_PASS` env vars)
+- Login: `admin` / `chordfinder` (set via `DEFAULT_USER` / `DEFAULT_PASS`)
 
 ## Dev (local)
 
 ```bash
-# Backend
-uv sync
-uv run flask --app src run --debug --port 5000
-
-# Frontend (with HMR, source maps)
-cd frontend && npm start    # → http://localhost:4200
+uv sync --group dev
+uv run flask --app src run --debug --port 5000   # backend
+cd frontend && npm start                          # frontend → http://localhost:4200
 ```
+
+## Tests & tooling
+
+```bash
+uv run pytest                   # 64+ tests
+uv run ruff check src/          # lint
+uv run ruff format src/         # format
+uv run deptry .                 # dependency check
+uv run pre-commit run --all-files  # all hooks
+```
+
+Pre-commit hooks run automatically on commit (ruff lint + format) and push (deptry).
 
 ## Project layout
 
 ```
-├── src/                    # Flask backend
-│   ├── api/routes.py       # REST endpoints (/api/v1)
-│   ├── auth/               # JWT auth
-│   ├── implementations/    # Chord logic, voice leading
-│   └── containers.py       # DI container
-├── frontend/src/app/
-│   ├── pages/              # Lazy-loaded routes
-│   ├── services/           # Auth, API, theme, SW
-│   └── components/         # Tab renderer
-├── migrations/             # Alembic DB migrations
-└── docker-compose.yml
+src/
+  domain/              Business logic (chords, fretboard, voicings, voice leading)
+  infrastructure/      Persistence, auth, DI container
+  api/                 Controllers (chords, keys, songs, songbooks, auth, voice leading)
+  cli/                 flask seed-db
+  app.py               App factory
+
+frontend/src/app/
+  pages/               Lazy-loaded: public browse, song view, editor, library, login
+  services/            API, auth, voice-leading, song editor state
+  components/          Chord tile, tab renderer, add-chord panel
+
+migrations/            Alembic DB migrations
 ```
 
 ## Key commands
 
 ```bash
-cd frontend && npm run build -- --configuration production
-cd frontend && npm test
-cd frontend && npx prettier --write src/
-uv run ruff check src/
-uv run alembic upgrade head
+docker exec chord_finder_backend flask seed-db     # re-seed voicings
+docker compose up -d --build frontend               # rebuild frontend
+docker compose up -d --build backend                # rebuild backend
 ```

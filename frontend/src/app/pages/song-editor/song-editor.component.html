@@ -18,6 +18,12 @@
           <option value="F">F Major</option>
         </select>
       </div>
+      <div class="field">
+        <label class="label">
+          <input type="checkbox" [ngModel]="isPublic()" (ngModelChange)="isPublic.set($event)" />
+          Make public
+        </label>
+      </div>
       <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:0.5rem" (click)="saveSong()">
         💾 Save Song
       </button>
