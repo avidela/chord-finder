@@ -15,8 +15,11 @@
     } @else {
       <a routerLink="/login" class="btn btn-outline">Login</a>
     }
-    <button class="btn btn-ghost theme-btn" (click)="theme.toggle()">
+    <button class="btn btn-ghost theme-btn" (click)="theme.toggle()" aria-label="Toggle theme">
       {{ theme.theme() === 'dark' ? '☀️' : '🌙' }}
+    </button>
+    <button class="btn btn-ghost" (click)="sw.forceReload()" title="Force clear cache & reload">
+      🔄
     </button>
   </nav>
 </header>
