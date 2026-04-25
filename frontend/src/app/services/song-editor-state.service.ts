@@ -99,22 +99,19 @@ export class SongEditorState {
         const sec = allSections[secIdx];
         const character = this.blockCharacter(sec.chords);
 
-        // Context: current section chords + preceding section's last chord
-        const allChords = this.allChordsInOrder(allSections, sectionId);
         const allChordArrays = allSections.map(s => s.chords);
-        const idx = await this.vl.pickBestVoicing(
-          sec.chords, data.voicings, character, allChordArrays,
+        const result = await this.vl.pickBestVoicing(
+          root, quality, sec.chords, allChordArrays, character,
+          { fretMin: this.fretMin(), fretMax: this.fretMax(), minStrings: this.minStrings(), maxStrings: this.maxStrings() },
+          this.selectedKey(),
         );
 
-        // Ensure selected passes filter
-        let finalIdx = idx;
-        const proxy = { voicings: data.voicings } as SongChord;
-        const filtered = this.filteredVoicingsForChord(proxy);
-        if (filtered.length > 0 && !filtered.includes(data.voicings[idx])) {
-          finalIdx = data.voicings.indexOf(filtered[0]);
-        }
-
-        const c = this.newChord(root, quality, data.voicings, finalIdx);
+        // match by frets since /chords uses fake IDs but /pick returns real DB IDs
+        const bestFrets = result.voicings?.[result.best_index]?.frets;
+        const selIdx = bestFrets
+          ? data.voicings.findIndex((v: any) => JSON.stringify(v.frets ?? []) === JSON.stringify(bestFrets))
+          : result.best_index;
+        const c = this.newChord(root, quality, data.voicings, selIdx >= 0 ? selIdx : 0);
         this.sections.update(s => s.map(sec2 =>
           sec2.id === sectionId ? { ...sec2, chords: [...sec2.chords, c] } : sec2,
         ));
@@ -209,13 +206,5 @@ export class SongEditorState {
     return 'intimate';
   }
 
-  /** All chords across all sections in order, flattened. */
-  private allChordsInOrder(sections: SongSection[], currentId: string): SongChord[] {
-    const all: SongChord[] = [];
-    for (const sec of sections) {
-      all.push(...sec.chords);
-      if (sec.id === currentId) break;
-    }
-    return all;
-  }
+
 }

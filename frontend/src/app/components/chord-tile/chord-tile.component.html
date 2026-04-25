@@ -7,8 +7,9 @@
     }
   </div>
 
+  @let allVoicings = chord.voicings;
   @let filtered = state.filteredVoicingsForChord(chord);
-  @let displayV = filtered.includes(chord.voicings[chord.selIdx]) ? chord.voicings[chord.selIdx] : filtered.length > 0 ? filtered[0] : chord.voicings[chord.selIdx];
+  @let displayV = filtered.length > 0 ? (filtered.includes(allVoicings[chord.selIdx]) ? allVoicings[chord.selIdx] : filtered[0]) : allVoicings[chord.selIdx];
 
   @if (!hideControls) {
     <div class="voicing-nav">
@@ -20,13 +21,13 @@
           @if (displayV?.insights?.caged) {
             <span class="caged-badge">{{ displayV?.insights?.caged }}</span>
           }
-          <span class="voicing-pos">{{ filtered.indexOf(displayV) + 1 }}/{{ filtered.length }}</span>
+          <span class="voicing-pos">{{ filtered.indexOf(displayV) + 1 }}/{{ filtered.length || allVoicings.length }}</span>
         </div>
         @if (showVoicingDropdown()) {
           <div class="voicing-dropdown" (click)="$event.stopPropagation()">
             @for (v of filtered; track v.id) {
               <button class="voicing-option" [class.active]="v === displayV"
-                      (click)="jumpToVoicing(chord.voicings.indexOf(v)); showVoicingDropdown.set(false)">
+                      (click)="jumpToVoicing(allVoicings.indexOf(v)); showVoicingDropdown.set(false)">
                 {{ v.name }}
               </button>
             }

@@ -1,75 +1,18 @@
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from './api.service';
-import { ChordVoicing } from '../models/chord.model';
 import { SongChord, BlockCharacter } from '../models/song.model';
 
-/**
- * Voice leading — delegates ALL scoring to the backend.
- * Frontend only sends context and receives the best index.
- */
+export interface PickResult {
+  best_index: number;
+  best_id?: number | null;
+  voicings?: { id: number; frets: (number | string)[]; name?: string; fingers?: any; insights?: any }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class VoiceLeadingService {
   private api = inject(ApiService);
 
-  /** Pick the best voicing index for a new chord. */
-  async pickBestVoicing(
-    previousChords: SongChord[],
-    voicings: ChordVoicing[],
-    character: BlockCharacter = 'intimate',
-    allSections?: SongChord[][],
-  ): Promise<number> {
-    // Build previous chord contexts across sections
-    const prevCtx: any[] = [];
-    if (allSections) {
-      for (const sec of allSections) {
-        for (const c of sec) {
-          if (c.type === 'break' || c.type === 'character_change') {
-            prevCtx.push({ type: c.type, character: c.character });
-          } else {
-            const idx = c.selIdx;
-            prevCtx.push({
-              frets: c.voicings[idx]?.frets || [],
-              root: c.root,
-              quality: c.quality,
-              selIdx: idx,
-              voicings: c.voicings.map(v => ({ id: v.id, frets: v.frets })),
-            });
-          }
-        }
-      }
-    } else {
-      for (const c of previousChords) {
-        if (c.type === 'break' || c.type === 'character_change') {
-          prevCtx.push({ type: c.type, character: c.character });
-        } else {
-          const idx = c.selIdx;
-          prevCtx.push({
-            frets: c.voicings[idx]?.frets || [],
-            root: c.root,
-            quality: c.quality,
-            selIdx: idx,
-            voicings: c.voicings.map(v => ({ id: v.id, frets: v.frets })),
-          });
-        }
-      }
-    }
-
-    try {
-      const result = await firstValueFrom(
-        this.api.pickVoicing({
-          previous_chords: prevCtx,
-          options: voicings.map(v => ({ id: v.id, frets: v.frets })),
-          character,
-        })
-      );
-      return result.best_index;
-    } catch {
-      return 0;
-    }
-  }
-
-  /** Recalculate voice leading for chords from fromIdx. */
   async recalcVoiceLeading(
     chords: SongChord[],
     fromIdx: number,
@@ -94,6 +37,53 @@ export class VoiceLeadingService {
       return result.indices;
     } catch {
       return [];
+    }
+  }
+
+  async pickBestVoicing(
+    root: string,
+    quality: string,
+    previousChords: SongChord[],
+    allSections?: SongChord[][],
+    character?: BlockCharacter,
+    filters?: { fretMin?: number | null; fretMax?: number | null; minStrings?: number; maxStrings?: number },
+    songKey?: string,
+  ): Promise<PickResult> {
+    const prevCtx: any[] = [];
+    const source = allSections ? allSections.flat() : previousChords;
+    for (const c of source) {
+      if (c.type === 'break' || c.type === 'character_change') {
+        prevCtx.push({ type: c.type, character: c.character });
+        continue;
+      }
+      const idx = c.selIdx;
+      if (idx === undefined || !c.voicings?.[idx]) continue;
+      prevCtx.push({
+        frets: c.voicings[idx].frets,
+        root: c.root,
+        quality: c.quality,
+      });
+    }
+
+    try {
+      const result = await firstValueFrom(
+        this.api.pickVoicing({
+          previous_chords: prevCtx,
+          root,
+          quality,
+          character: character || 'intimate',
+          key: songKey || null,
+          filters: {
+            fretMin: filters?.fretMin ?? null,
+            fretMax: filters?.fretMax ?? null,
+            minStrings: filters?.minStrings ?? 0,
+            maxStrings: filters?.maxStrings ?? 6,
+          },
+        })
+      );
+      return result;
+    } catch {
+      return { best_index: 0, best_id: null, voicings: [] };
     }
   }
 }

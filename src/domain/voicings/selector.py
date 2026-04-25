@@ -1,151 +1,181 @@
-"""Selects the best voicing to minimise hand movement."""
+"""High-level voicing selection — orchestrates block analysis and scoring."""
 
-from __future__ import annotations
+from domain.voicings.block import BlockAnalyzer
+from domain.voicings.models import ChordVoicing
+from domain.voicings.scorer import VoicingScorer
 
-from typing import Any, List, Optional, Union
-
-from domain.voicings.models import ChordVoicing, VoicingRef
-
-# Character bias configuration (mirrors frontend's CHARACTER_BIAS)
-_CHARACTER_BIAS: dict[str, dict[str, int]] = {
-    "intimate": {
-        "min_strings": 3,
-        "max_strings": 4,
-        "open_penalty": 30,
-        "low_fret_penalty": 15,
-    },
-    "building": {
-        "min_strings": 3,
-        "max_strings": 5,
-        "open_penalty": 20,
-        "low_fret_penalty": 8,
-    },
-    "open": {
-        "min_strings": 0,
-        "max_strings": 6,
-        "open_penalty": 0,
-        "low_fret_penalty": 0,
-    },
-}
+PickContext = dict  # { frets, root, quality, type?, character? }
 
 
 class VoicingSelector:
-    """Scores voicings by per-string fret distance, character bias, and memory."""
+    """Orchestrates block analysis and scoring."""
 
-    @staticmethod
-    def _frets_list(
-        v: Union["ChordVoicing", VoicingRef, dict],
-    ) -> List[Union[int, str]]:
-        if isinstance(v, dict):
-            return v.get("frets", v.get("voicing_frets", []))
-        return list(v.frets)
+    def __init__(self) -> None:
+        self.blocks = BlockAnalyzer()
+        self.scorer = VoicingScorer()
 
-    @staticmethod
-    def _fret_distance(a: List[Union[int, str]], b: List[Union[int, str]]) -> int:
-        """Sum of absolute fret differences per string.
-        - Plucking a new string costs +1 (just place a finger).
-        - Releasing a string costs 0 (just lift a finger).
-        This matches the physical reality: releasing is free,
-        adding requires a small placement.
-        """
-        dist = 0
-        for i in range(6):
-            af = a[i] if i < len(a) else "x"
-            bf = b[i] if i < len(b) else "x"
-            a_on = af != "x"
-            b_on = bf != "x"
-            if a_on and b_on:
-                dist += abs(int(af) - int(bf))
-            elif not a_on and b_on:
-                dist += 1  # muted -> played: place a finger
-            # played -> muted: free (just lift)
-        return dist
-
-    @staticmethod
-    def _metrics(frets: List[Union[int, str]]) -> dict[str, Any]:
-        strings = 0
-        min_fret = 99
-        max_fret = 0
-        has_open = False
-        for f in frets:
-            if f == "x":
-                continue
-            strings += 1
-            v = int(f)
-            if v > 0:
-                if v < min_fret:
-                    min_fret = v
-                if v > max_fret:
-                    max_fret = v
-            else:
-                has_open = True
-                min_fret = 0
-        return {
-            "handCenter": 0
-            if has_open
-            else ((min_fret + max_fret) / 2 if strings > 0 else 0),
-            "strings": strings,
-            "isOpen": has_open and strings > 0,
-        }
-
-    def select_best(
+    def pick(
         self,
-        target: Union["ChordVoicing", VoicingRef, dict],
-        anchor: Union["ChordVoicing", VoicingRef, dict],
-        options: List[Union["ChordVoicing", VoicingRef, dict]],
+        root: str,
+        quality: str,
+        previous_chords: list[PickContext],
+        character: str | None = None,
+        filters: dict | None = None,
+    ) -> dict:
+        """Look up voicings, apply filters, score, return best."""
+        options = ChordVoicing.query.filter_by(root=root, quality=quality).all()
+        if not options:
+            return {"best_index": 0, "best_id": None}
+
+        f = filters or {}
+        filtered = self.scorer.filter_voicings(
+            options,
+            fret_min=f.get("fretMin"),
+            fret_max=f.get("fretMax"),
+            min_strings=f.get("minStrings", 0),
+            max_strings=f.get("maxStrings", 6),
+        )
+        if not filtered:
+            filtered = options[:5]
+
+        char = character or self.blocks.block_character(previous_chords)
+        block = self.blocks.block_chords(previous_chords)
+
+        option_dicts = [
+            {
+                "id": v.id,
+                "name": v.name,
+                "frets": list(v.frets),
+                "fingers": list(v.fingers),
+                "insights": v.insights,
+            }
+            for v in filtered
+        ]
+
+        if block:
+            last = block[-1]
+            anchor = block[0]
+        else:
+            fallback = self.blocks.last_playable(previous_chords)
+            if not fallback:
+                return {"best_index": 0, "best_id": option_dicts[0]["id"]}
+            last = anchor = fallback
+
+        prev_frets = last.get("frets", last.get("voicing_frets", []))
+        anchor_frets = anchor.get("frets", anchor.get("voicing_frets", []))
+
+        memory_id = self._find_memory_id(block, last)
+
+        best_id = self.scorer.select_best(
+            {"frets": prev_frets, "id": -1},
+            {"frets": anchor_frets, "id": -2},
+            option_dicts,
+            character=char,
+            memory_voicing_id=memory_id,
+        )
+        best_index = next(
+            (i for i, v in enumerate(option_dicts) if v.get("id") == best_id),
+            0,
+        )
+        return {"best_index": best_index, "best_id": best_id, "voicings": option_dicts}
+
+    def recalc(
+        self,
+        chords: list[dict],
+        from_idx: int = 0,
         character: str = "intimate",
-        memory_voicing_id: Optional[int] = None,
-    ) -> int:
-        target_frets = self._frets_list(target)
-        anchor_frets = self._frets_list(anchor)
-        target_metrics = self._metrics(target_frets)
-        bias = _CHARACTER_BIAS.get(character, _CHARACTER_BIAS["intimate"])
+    ) -> list[int]:
+        """Recalculate voice leading for a list of chord dicts."""
+        if len(chords) < 2:
+            return []
 
-        best_id: Optional[int] = None
-        low_score = float("inf")
+        result: list[int] = []
+        block_start = self.blocks.find_block_start(chords, from_idx)
+        block_end = self.blocks.find_block_end(chords, block_start)
 
-        for voicing in options:
-            cur_frets = self._frets_list(voicing)
-            cur_metrics = self._metrics(cur_frets)
+        while block_start < len(chords):
+            blk = [
+                c
+                for c in chords[block_start : block_end + 1]
+                if c.get("type") not in ("break", "character_change")
+            ]
 
-            # Per-string fret distance (replaces old handCenter)
-            local = self._fret_distance(target_frets, cur_frets) * 4
-            global_ = self._fret_distance(anchor_frets, cur_frets) * 2
-            style = abs(target_metrics["strings"] - cur_metrics["strings"]) * 1.5
+            if len(blk) >= 2:
+                result.extend(self._score_block(blk, chords, from_idx, character))
+            else:
+                for c in blk:
+                    if chords.index(c) >= from_idx:
+                        result.append(0)
 
-            # Character-based penalties
-            open_penalty = bias["open_penalty"] if cur_metrics["isOpen"] else 0
-            low_fret_penalty = (
-                bias["low_fret_penalty"] if 0 < cur_metrics["handCenter"] < 4 else 0
+            block_start = block_end + 1
+            if block_start < len(chords):
+                block_end = self.blocks.find_block_end(chords, block_start)
+
+        return result
+
+    # ── Private helpers ─────────────────────────────────────────
+
+    def _find_memory_id(
+        self, block: list[PickContext], last: PickContext
+    ) -> int | None:
+        last_key = f"{last.get('root', '')}|{last.get('quality', '')}"
+        for c in reversed(block[:-1]):
+            if f"{c.get('root', '')}|{c.get('quality', '')}" == last_key:
+                sel_idx = c.get("selIdx", c.get("sel_idx"))
+                if sel_idx is not None and c.get("voicings"):
+                    return c["voicings"][sel_idx].get("id")
+                elif sel_idx is not None:
+                    return sel_idx
+        return None
+
+    def _score_block(
+        self,
+        blk: list[dict],
+        chords: list[dict],
+        from_idx: int,
+        character: str,
+    ) -> list[int]:
+        anchor_frets = blk[0].get("frets", [])
+        prev_frets = anchor_frets
+        result: list[int] = []
+
+        for c in blk:
+            ci = chords.index(c)
+            if ci < from_idx:
+                prev_frets = c.get("frets", [])
+                continue
+
+            voicings = c.get("voicings", [])
+            if not voicings:
+                result.append(0)
+                continue
+
+            memory_id = self._find_memory_in_block(blk, c, chords)
+            best_id = self.scorer.select_best(
+                {"frets": prev_frets, "id": -1},
+                {"frets": anchor_frets, "id": -2},
+                voicings,
+                character=character,
+                memory_voicing_id=memory_id,
             )
-            string_penalty = (
-                10
-                if cur_metrics["strings"] < bias["min_strings"]
-                or cur_metrics["strings"] > bias["max_strings"]
-                else 0
-            )
+            idx = next((i for i, v in enumerate(voicings) if v.get("id") == best_id), 0)
+            result.append(idx)
+            prev_frets = c.get("frets", voicings[idx].get("frets", []))
 
-            # Memory bonus
-            vid = voicing.id if hasattr(voicing, "id") else voicing.get("id", 0)
-            memory_bonus = (
-                -30 if memory_voicing_id is not None and vid == memory_voicing_id else 0
-            )
+        return result
 
-            total = (
-                local
-                + global_
-                + style
-                + open_penalty
-                + low_fret_penalty
-                + string_penalty
-                + memory_bonus
-            )
-            if total < low_score:
-                low_score = total
-                best_id = vid if hasattr(voicing, "id") else voicing.get("id", 0)
-
-        if best_id is None:
-            best_id = (
-                options[0].id if hasattr(options[0], "id") else options[0].get("id", 0)
-            )
-        return best_id
+    def _find_memory_in_block(
+        self,
+        blk: list[dict],
+        current: dict,
+        chords: list[dict],
+    ) -> int | None:
+        ci = chords.index(current)
+        chord_key = f"{current.get('root', '')}|{current.get('quality', '')}"
+        for p in blk:
+            pi = chords.index(p)
+            if pi < ci and f"{p.get('root', '')}|{p.get('quality', '')}" == chord_key:
+                sel_idx = p.get("selIdx", p.get("sel_idx", 0))
+                if sel_idx is not None and p.get("voicings"):
+                    return p["voicings"][sel_idx].get("id")
+        return None

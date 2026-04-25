@@ -110,7 +110,7 @@ export class ApiService {
   }
 
   /** Voice leading: pick best voicing. */
-  pickVoicing(body: any): Observable<{ best_index: number }> {
+  pickVoicing(body: any): Observable<{ best_index: number; best_id?: number | null; voicings?: any[] }> {
     return this.http.post<any>(`${BASE}/voice-leading/pick`, body);
   }
 

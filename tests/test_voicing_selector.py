@@ -1,14 +1,15 @@
-"""Unit tests for VoicingSelector — voice leading scoring."""
+"""Unit tests for VoicingScorer and BlockAnalyzer."""
 
-from domain.voicings.selector import VoicingSelector
+from domain.voicings.block import BlockAnalyzer
+from domain.voicings.scorer import VoicingScorer
 
 
 def _v(id_: int, frets: list) -> dict:
     return {"id": id_, "frets": frets}
 
 
-class TestVoicingSelector:
-    selector = VoicingSelector()
+class TestVoicingScorer:
+    scorer = VoicingScorer()
 
     def test_same_frets_wins(self):
         """Identical voicings should score best."""
@@ -18,7 +19,7 @@ class TestVoicingSelector:
             _v(-11, ["x", "x", 5, 5, 5, "x"]),  # identical to prev
             _v(-12, ["x", "x", "x", 5, 5, 3]),
         ]
-        best = self.selector.select_best(prev, prev, options)
+        best = self.scorer.select_best(prev, prev, options)
         assert best == -11, f"Expected -11, got {best}"
 
     def test_c_d_shape_preferred_over_756(self):
@@ -28,55 +29,49 @@ class TestVoicingSelector:
             _v(-136, ["x", "x", "x", 5, 6, 5]),  # D-shape
             _v(-156, ["x", "x", 7, 5, 6, "x"]),  # 756
         ]
-        best = self.selector.select_best(prev, prev, options)
+        best = self.scorer.select_best(prev, prev, options)
         assert best == -136, f"Expected D-shape (-136), got {best}"
 
     def test_release_string_is_free(self):
-        """Played->muted should cost 0 (just lift finger)."""
+        """Played→muted should cost 0 (just lift finger)."""
         prev = ["x", "x", 5, "x", "x", "x"]
         curr = ["x", "x", "x", "x", "x", "x"]
-        dist = self.selector._fret_distance(prev, curr)
+        dist = self.scorer.fret_distance(prev, curr)
         assert dist == 0, f"Expected 0, got {dist}"
 
     def test_add_string_costs_1(self):
-        """Muted->played should cost 1 (place a finger)."""
+        """Muted→played should cost 1 (place a finger)."""
         prev = ["x", "x", 5, "x", "x", "x"]
         curr = ["x", "x", 5, 6, "x", "x"]
-        dist = self.selector._fret_distance(prev, curr)
-        # String 3: 5->5 diff=0, String 4: x->6 cost=1
+        dist = self.scorer.fret_distance(prev, curr)
         assert dist == 1, f"Expected 1, got {dist}"
 
     def test_g_after_c_does_not_pick_open_strings(self):
         """G after C at 555 should pick a voicing near fret 5, not open 000."""
         c_555 = _v(-1, ["x", "x", 5, 5, 5, "x"])
-        g_open = _v(-50, ["x", "x", 0, 0, 0, "x"])  # D,G,B at 0
-        g_near_fret5 = _v(-52, [7, 5, 5, "x", "x", "x"])  # B,D,G at fret 5 area
+        g_open = _v(-50, ["x", "x", 0, 0, 0, "x"])
+        g_near_fret5 = _v(-52, [7, 5, 5, "x", "x", "x"])
 
-        best = self.selector.select_best(c_555, c_555, [g_open, g_near_fret5])
+        best = self.scorer.select_best(c_555, c_555, [g_open, g_near_fret5])
         assert best == -52, f"Expected nearby G at fret 5 (-52), got {best}"
 
     def test_fret_move_costs_distance(self):
         """Moving a finger costs the fret difference."""
         prev = [5, "x", "x", "x", "x", "x"]
         curr = [7, "x", "x", "x", "x", "x"]
-        dist = self.selector._fret_distance(prev, curr)
+        dist = self.scorer.fret_distance(prev, curr)
         assert dist == 2, f"Expected 2, got {dist}"
 
     def test_memory_bonus_prefers_previous(self):
         """Same voicing ID gets -30 memory bonus."""
         prev = _v(-1, [5, 5, 5, "x", "x", "x"])
-        # Distance from [5,5,5,x,x,x]:
-        #   [6,6,6,x,x,x] = 3 frets diff
-        #   [x,10,10,x,x,x] = released string=0, 10-5+10-5=10
-        close = _v(-11, [6, 6, 6, "x", "x", "x"])  # dist=3, score=18
-        far = _v(-12, [7, 6, 6, "x", "x", "x"])  # dist=4, score=24
+        close = _v(-11, [6, 6, 6, "x", "x", "x"])
+        far = _v(-12, [7, 6, 6, "x", "x", "x"])
 
-        # Without memory, close wins (18 < 24)
-        best_no_memory = self.selector.select_best(prev, prev, [close, far])
+        best_no_memory = self.scorer.select_best(prev, prev, [close, far])
         assert best_no_memory == -11, f"Expected close (-11), got {best_no_memory}"
 
-        # With memory on far: 24-30=-6 < 18, so far wins
-        best_with_memory = self.selector.select_best(
+        best_with_memory = self.scorer.select_best(
             prev, prev, [close, far], memory_voicing_id=-12
         )
         assert best_with_memory == -12, (
@@ -87,31 +82,69 @@ class TestVoicingSelector:
         """Open strings above fret 2 penalised for intimate character."""
         prev = _v(-1, ["x", "x", 5, 5, 5, "x"])
         open_v = _v(-20, ["x", "x", "x", 0, 0, 0])
-        closed = _v(-21, ["x", "x", 5, 5, 5, "x"])  # identical
+        closed = _v(-21, ["x", "x", 5, 5, 5, "x"])
 
-        best = self.selector.select_best(
+        best = self.scorer.select_best(
             prev, prev, [open_v, closed], character="intimate"
         )
         assert best == -21, f"Expected closed (-21), got {best}"
 
     def test_open_penalty_only_for_intimate_building(self):
         """Open strings only penalised for intimate/building, not open character."""
-        # Use a prev at fret 5 with 4 strings
         prev = _v(-1, ["x", 5, 5, 5, 5, "x"])
-        # Both options have same fret distance
-        opted = _v(-20, ["x", "x", 5, 5, 5, "x"])  # closed
-        opn_v = _v(-21, ["x", 0, 0, 0, 0, "x"])  # open
+        opted = _v(-20, ["x", "x", 5, 5, 5, "x"])
+        opn_v = _v(-21, ["x", 0, 0, 0, 0, "x"])
 
-        # intimate: open_penalty=30 so closed wins
-        best = self.selector.select_best(
-            prev, prev, [opted, opn_v], character="intimate"
-        )
+        best = self.scorer.select_best(prev, prev, [opted, opn_v], character="intimate")
         assert best == -20, f"Expected closed (-20) for intimate, got {best}"
 
-        # open: no penalty, both have same fret distance so first option wins
-        best_open = self.selector.select_best(
+        best_open = self.scorer.select_best(
             prev, prev, [opted, opn_v], character="open"
         )
         assert best_open == -20, (
             f"Expected first option (-20) for open character, got {best_open}"
         )
+
+
+class TestBlockAnalyzer:
+    blocks = BlockAnalyzer()
+
+    def test_block_chords_finds_current_block(self):
+        chords = [
+            {"root": "C", "quality": "major"},
+            {"type": "character_change", "character": "building"},
+            {"root": "F", "quality": "major"},
+            {"root": "G", "quality": "major"},
+        ]
+        result = self.blocks.block_chords(chords)
+        assert len(result) == 2
+        assert result[0]["root"] == "F"
+
+    def test_block_character_defaults_to_intimate(self):
+        assert self.blocks.block_character([]) == "intimate"
+
+    def test_block_character_finds_latest(self):
+        chords = [
+            {"type": "character_change", "character": "building"},
+            {"root": "C", "quality": "major"},
+        ]
+        assert self.blocks.block_character(chords) == "building"
+
+    def test_find_block_start(self):
+        chords = [
+            {"root": "C"},
+            {"type": "character_change"},
+            {"root": "F"},
+            {"root": "G"},
+        ]
+        assert self.blocks.find_block_start(chords, 3) == 2
+
+    def test_find_block_end(self):
+        chords = [
+            {"root": "C"},
+            {"type": "character_change"},
+            {"root": "F"},
+            {"root": "G"},
+            {"type": "character_change"},
+        ]
+        assert self.blocks.find_block_end(chords, 2) == 3
