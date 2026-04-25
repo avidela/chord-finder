@@ -65,6 +65,7 @@ class VoicingSelector:
         anchor_frets = anchor.get("frets", anchor.get("voicing_frets", []))
 
         memory_id = self._find_memory_id(block, last)
+        preferred = self._find_shape_reference(block, anchor_frets)
 
         best_id = self.scorer.select_best(
             {"frets": prev_frets, "id": -1},
@@ -72,6 +73,7 @@ class VoicingSelector:
             option_dicts,
             character=char,
             memory_voicing_id=memory_id,
+            preferred_strings=preferred,
         )
         best_index = next(
             (i for i, v in enumerate(option_dicts) if v.get("id") == best_id),
@@ -115,6 +117,24 @@ class VoicingSelector:
 
     # ── Private helpers ─────────────────────────────────────────
 
+    @staticmethod
+    def _find_shape_reference(
+        block: list[PickContext], anchor_frets: list | None
+    ) -> set[int] | None:
+        """Find the preferred active string set from the most recent chord
+        in the block whose active strings differ from the anchor."""
+        if not block:
+            return None
+        anchor_active = {i for i, f in enumerate(anchor_frets or []) if str(f) != "x"}
+        if not anchor_active:
+            return None
+        for c in reversed(block):
+            frets = c.get("frets", c.get("voicing_frets", []))
+            active = {i for i, f in enumerate(frets) if str(f) != "x"}
+            if active and active != anchor_active:
+                return active
+        return None
+
     def _find_memory_id(
         self, block: list[PickContext], last: PickContext
     ) -> int | None:
@@ -136,6 +156,7 @@ class VoicingSelector:
         character: str,
     ) -> list[int]:
         anchor_frets = blk[0].get("frets", [])
+        preferred = self._find_shape_reference(blk, anchor_frets)
         prev_frets = anchor_frets
         result: list[int] = []
 
@@ -157,6 +178,7 @@ class VoicingSelector:
                 voicings,
                 character=character,
                 memory_voicing_id=memory_id,
+                preferred_strings=preferred,
             )
             idx = next((i for i, v in enumerate(voicings) if v.get("id") == best_id), 0)
             result.append(idx)
