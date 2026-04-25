@@ -1,9 +1,19 @@
+export interface VoicingInsights {
+  notes_played: string[];
+  bass_note: string | null;
+  bass_function: string | null;
+  bass_interval: string | null;
+  string_count: number;
+  mute_pattern: string;
+}
+
 export interface ChordVoicing {
   id: number;
   name: string;
   frets: (number | string)[];
   fingers: (number | string)[];
   formatted_tab: string;
+  insights?: VoicingInsights;
 }
 
 export interface ChordData {

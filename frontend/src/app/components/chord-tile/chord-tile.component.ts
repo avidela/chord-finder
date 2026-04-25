@@ -16,4 +16,8 @@ export class ChordTileComponent {
   @Output() remove = new EventEmitter<void>();
   @Output() voicingChange = new EventEmitter<number>();
   @Output() theoryClick = new EventEmitter<void>();
+
+  get selected() {
+    return this.chord.voicings?.[this.chord.selIdx];
+  }
 }

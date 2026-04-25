@@ -8,9 +8,12 @@
           [ngModel]="chord.selIdx"
           (ngModelChange)="voicingChange.emit($event); $event.stopPropagation()">
     @for (v of chord.voicings; track i; let i = $index) {
-      <option [value]="i">{{ v.name }}</option>
+      <option [value]="i">{{ v.name }} @if (v.insights?.bass_function && v.insights?.bass_function !== 'root') { · {{ v.insights?.bass_function }} }</option>
     }
   </select>
   <app-tab-renderer [frets]="chord.voicings[chord.selIdx]?.frets || []" [fingers]="chord.voicings[chord.selIdx]?.fingers" />
   <div class="chord-label">{{ isAnchor ? 'Section Anchor' : 'Register Locked' }}</div>
+  @if (selected?.insights?.bass_function; as fn) {
+    <div class="insights-row">{{ selected?.insights?.bass_note }} in bass · {{ fn }}</div>
+  }
 </div>

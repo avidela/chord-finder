@@ -1,12 +1,19 @@
 import { Component, Input, Output, EventEmitter } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { KeyValuePipe } from '@angular/common';
 import { DiatonicChord } from '../../models/key.model';
 import { BlockCharacter } from '../../models/song.model';
+
+const CHARACTER_LABELS: Record<BlockCharacter, { label: string; desc: string }> = {
+  intimate: { label: 'Intimate', desc: 'Sparse · 3-4 strings · mid register' },
+  building: { label: 'Building', desc: 'Growing · 3-5 strings · mid-high' },
+  open: { label: 'Open', desc: 'Full · any strings · any register' },
+};
 
 @Component({
   selector: 'app-add-chord-panel',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule, KeyValuePipe],
   templateUrl: './add-chord-panel.component.html',
   styleUrls: ['./add-chord-panel.component.scss'],
 })
@@ -20,10 +27,9 @@ export class AddChordPanelComponent {
   manualRoot = 'A';
   manualQuality = 'major';
   shiftChar: BlockCharacter = 'building';
+  charLabels = CHARACTER_LABELS;
 
-  cycleShift(): void {
-    const chars: BlockCharacter[] = ['intimate', 'building', 'open'];
-    const idx = chars.indexOf(this.shiftChar);
-    this.shiftChar = chars[(idx + 1) % chars.length];
+  emitCharacterChange(): void {
+    this.addCharacterChange.emit(this.shiftChar);
   }
 }

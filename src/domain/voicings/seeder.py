@@ -4,6 +4,7 @@ from typing import Iterator, List
 
 from domain.fretboard.calculator import FingeringCalculator
 from domain.interfaces import ChordService, FrettingService, VoicingNamer
+from domain.voicings.insights import compute_insights
 from domain.voicings.models import ChordVoicing
 
 
@@ -69,12 +70,14 @@ class VoicingSeeder:
                         if self._voicing_namer
                         else f"{chord_name} voicing {i + 1}"
                     )
+                    insights = compute_insights(root, quality, frets_list)
                     yield ChordVoicing(
                         root=root,
                         quality=quality,
                         name=name,
                         frets=frets_list,
                         fingers=fingers_list,
+                        insights=insights,
                     )
 
     @property

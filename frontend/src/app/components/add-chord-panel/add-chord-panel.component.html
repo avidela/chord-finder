@@ -24,10 +24,20 @@
               (click)="add.emit({ root: manualRoot, quality: manualQuality }); manualRoot='A'; manualQuality='major'">
         Add Manual
       </button>
-      <button class="btn btn-outline btn-sm" (click)="addBreak.emit()">New Line</button>
-      <button class="btn btn-outline btn-sm" (click)="cycleShift(); addCharacterChange.emit(shiftChar)">
-        ▸ {{ shiftChar }}
-      </button>
+      <button class="btn btn-outline btn-sm" (click)="addBreak.emit()">Break</button>
     </div>
   </div>
+
+  <details class="char-section">
+    <summary class="char-summary">Section Character</summary>
+    <p class="char-help">Controls voicing density and register for upcoming chords.</p>
+    <div class="char-select-row">
+      <select class="select" [(ngModel)]="shiftChar">
+        @for (entry of charLabels | keyvalue; track entry.key) {
+          <option [value]="entry.key">{{ entry.value.label }} — {{ entry.value.desc }}</option>
+        }
+      </select>
+      <button class="btn btn-primary btn-sm" (click)="emitCharacterChange()">Insert</button>
+    </div>
+  </details>
 </div>

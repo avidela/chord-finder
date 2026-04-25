@@ -11,6 +11,7 @@ from domain.interfaces import (
     TheoryService,
     VoicingNamer,
 )
+from domain.voicings.insights import compute_insights
 from infrastructure.dependency.container import Container
 
 chords = Blueprint("chords", __name__, url_prefix="/api/v1")
@@ -38,6 +39,7 @@ def get_chord(
             fingers_list = fingering_calculator.calculate(frets_list)
             if not fingering_calculator.is_valid(frets_list, fingers_list):
                 continue
+            insights = compute_insights(theory["root"], theory["quality"], frets_list)
             voicings.append(
                 {
                     "id": -(i + 1),
@@ -45,6 +47,7 @@ def get_chord(
                     "frets": frets_list,
                     "fingers": fingers_list,
                     "formatted_tab": tab_formatter.format(f),
+                    "insights": insights,
                 }
             )
 

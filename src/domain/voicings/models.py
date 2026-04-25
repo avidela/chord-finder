@@ -32,3 +32,4 @@ class ChordVoicing(db.Model):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     frets: Mapped[list] = mapped_column(JSON, nullable=False)
     fingers: Mapped[list] = mapped_column(JSON, nullable=False)
+    insights: Mapped[dict | None] = mapped_column(JSON, nullable=True)
