@@ -4,8 +4,8 @@ services:
     image: postgres:15-alpine
     container_name: chord_finder_db
     environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
+      POSTGRES_USER: ${POSTGRES_USER:-user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
       POSTGRES_DB: chord_finder
     volumes:
       - pg_data:/var/lib/postgresql/data
@@ -35,13 +35,13 @@ services:
       dockerfile: Dockerfile.backend
     container_name: chord_finder_backend
     environment:
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
+      POSTGRES_USER: ${POSTGRES_USER:-user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
       POSTGRES_HOST: postgres
       POSTGRES_DB: chord_finder
-      SECRET_KEY: "UFDD3xyakvm3FFcDPMnJoDQkQo5EbRGn_iPKZnfLOU6We2h9Mbku-We5uYw0jPgv"
-      DEFAULT_USER: admin
-      DEFAULT_PASS: chordfinder
+      SECRET_KEY: ${SECRET_KEY}
+      DEFAULT_USER: ${DEFAULT_USER:-admin}
+      DEFAULT_PASS: ${DEFAULT_PASS}
     ports:
       - "5000:5000"
     depends_on:

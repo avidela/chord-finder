@@ -20,7 +20,8 @@ docker compose up --build
 - App: `http://localhost:3000`
 - API: `http://localhost:5000`
 - DB admin: `http://localhost:8080` (Adminer)
-- Login: `admin` / `chordfinder` (set via `DEFAULT_USER` / `DEFAULT_PASS`)
+- Default login: `admin` / `chordfinder` (set via `DEFAULT_USER` / `DEFAULT_PASS` env vars)
+- Quick start: `cp .env.example .env`, edit secrets, `docker compose up --build`
 
 ## Dev (local)
 
