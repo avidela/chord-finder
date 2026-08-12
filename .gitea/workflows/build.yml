@@ -1,0 +1,32 @@
+name: build-and-push
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Build + push backend & frontend images to the house registry.
+# Deployment is owned by the homelab catalog (chocosrv/homelab,
+# stacks/chord-finder) — merge there = deploy.
+jobs:
+  build-and-push:
+    name: Build & push images
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build + push images
+        env:
+          REGISTRY_HOST: 192.168.1.92
+          REGISTRY_PORT: 5002
+          REGISTRY_USER: artifacts
+          REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+        run: |
+          set -e
+          echo "$REGISTRY_PASSWORD" | docker login "${REGISTRY_HOST}:${REGISTRY_PORT}" -u "$REGISTRY_USER" --password-stdin
+          docker build -t "${REGISTRY_HOST}:${REGISTRY_PORT}/chord-finder-backend:latest" -f Dockerfile.backend .
+          docker push "${REGISTRY_HOST}:${REGISTRY_PORT}/chord-finder-backend:latest"
+          docker build -t "${REGISTRY_HOST}:${REGISTRY_PORT}/chord-finder-frontend:latest" -f frontend/Dockerfile frontend
+          docker push "${REGISTRY_HOST}:${REGISTRY_PORT}/chord-finder-frontend:latest"
+          echo "==> ✅ Pushed chord-finder backend + frontend images"
